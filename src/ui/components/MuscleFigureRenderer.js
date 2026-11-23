@@ -20,7 +20,7 @@ export class MuscleFigureRenderer {
   static renderBodyView(viewKey = 'front') {
     const key = MuscleRecoveryModel.BODY_VIEW_IMAGES[viewKey] ? viewKey : 'front';
     const label = MuscleRecoveryModel.BODY_VIEW_LABELS[key];
-    return `<figure class="bfig"><img src="${MuscleRecoveryModel.BODY_VIEW_IMAGES[key]}" alt="Sistema muscular humano, vista ${label}" width="896" height="1200" loading="lazy" decoding="async"></figure>`;
+    return `<figure class="bfig"><img src="${MuscleRecoveryModel.BODY_VIEW_IMAGES[key]}" alt="Sistema muscular humano, vista ${label}" width="896" height="1200" decoding="async"></figure>`;
   }
 
   /**
