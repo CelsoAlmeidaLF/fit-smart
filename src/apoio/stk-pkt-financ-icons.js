@@ -224,6 +224,10 @@
     initPasswordToggles(scope);
   }
 
+  // Material Symbols Rounded (Apache-2.0), inline: olho aberto/fechado do toggle de senha
+  const PW_EYE = '<svg class="fi ms-i" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480.12-330q70.88 0 120.38-49.62t49.5-120.5q0-70.88-49.62-120.38T479.88-670Q409-670 359.5-620.38T310-499.88q0 70.88 49.62 120.38t120.5 49.5Zm-.36-58q-46.76 0-79.26-32.74-32.5-32.73-32.5-79.5 0-46.76 32.74-79.26 32.73-32.5 79.5-32.5 46.76 0 79.26 32.74 32.5 32.73 32.5 79.5 0 46.76-32.74 79.26-32.73 32.5-79.5 32.5Zm.24 188q-135 0-245.5-76T57-470q-4-7.13-6-14.65-2-7.52-2-15.43 0-7.92 2-15.38 2-7.47 6-14.54 67-118 177.5-194T480-800q135 0 245.5 76T903-530q4 7.12 6 14.65 2 7.52 2 15.43 0 7.92-2 15.38-2 7.47-6 14.54-67 118-177.5 194T480-200Zm0-300Zm-.17 240Q601-260 702.5-325.5 804-391 857-500q-53-109-154.33-174.5Q601.34-740 480.17-740T257.5-674.5Q156-609 102-500q54 109 155.33 174.5Q358.66-260 479.83-260Z"/></svg>';
+  const PW_EYE_OFF = '<svg class="fi ms-i" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M600-620q29 29 42.5 71.5T647-464q0 13-8.5 21.5T617-434q-13 0-21.5-8.5T587-464q11-34 2.5-64.5T559-580q-21-22-52-30t-64 3q-13 0-21.5-8.5T413-637q0-13 8.5-21.5T443-667q42-9 85 4.5t72 42.5ZM490-740q-32 0-64 3t-63 13q-12 4-24-1t-17-16q-5-11 0-22.5t16-15.5q35-11 72-16t75-5q137 0 249.5 75.5T907-526q3 6 5 12.5t2 13.5q0 7-1.5 13.5T908-474q-23 49-55 90.5T779-307q-9 8-20 5.5T741-313q-7-9-5.5-20t10.5-19q36-30 65-66.5t46-81.5q-49-109-148-174.5T490-740Zm-10 540q-136 0-247.5-76T55-472q-4-7-5.5-13.5T48-500q0-8 2-14.5t5-13.5q24-48 55.5-90.5T182-696L77-801q-9-9-8.5-21t8.5-21q9-9 21.5-9t21.5 9l716 716q8 8 8 19.5T836-87q-8 10-20.5 10T794-86L648-229q-41 15-83 22t-85 7ZM223-654q-41 29-72 68t-49 86q52 112 156.5 176T488-260q29 0 58-1.5t55-14.5l-64-64q-14 6-28.5 8t-28.5 2q-71 0-120.5-49.5T310-500q0-14 2.5-28.5T320-557l-97-97Zm305 142Zm-116 58Z"/></svg>';
+
   function initPasswordToggles(scope = document) {
     if (!scope || !scope.querySelectorAll) return;
     scope.querySelectorAll('input[type="password"]').forEach(input => {
@@ -246,7 +250,7 @@
       btn.setAttribute('tabindex', '0');
       btn.style.cssText = 'position:absolute;right:8px;top:50%;transform:translateY(-50%);background:transparent;border:none;cursor:pointer;padding:6px;display:inline-flex;align-items:center;justify-content:center;color:currentColor;opacity:0.65;z-index:2;line-height:1;transition:opacity 0.2s;';
       
-      btn.innerHTML = svg('eye', { size: 18 });
+      btn.innerHTML = PW_EYE;
       btn.addEventListener('mouseenter', () => { btn.style.opacity = '1.0'; });
       btn.addEventListener('mouseleave', () => { btn.style.opacity = '0.65'; });
       btn.addEventListener('click', (e) => {
@@ -254,7 +258,7 @@
         e.stopPropagation();
         const isPw = input.type === 'password';
         input.type = isPw ? 'text' : 'password';
-        btn.innerHTML = isPw ? svg('eye-off', { size: 18 }) : svg('eye', { size: 18 });
+        btn.innerHTML = isPw ? PW_EYE_OFF : PW_EYE;
       });
       wrap.appendChild(btn);
     });

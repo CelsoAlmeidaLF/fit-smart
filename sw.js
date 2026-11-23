@@ -1,4 +1,4 @@
-const VERSAO = 'fit-v1.3.4-20261123';
+const VERSAO = 'fit-v1.3.7-20261123';
 const ARQUIVOS = [
   './',
   './index.html',

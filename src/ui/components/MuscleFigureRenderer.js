@@ -13,14 +13,14 @@ export class MuscleFigureRenderer {
     if (!src) return '';
     const own = !!MuscleRecoveryModel.getMuscleIconPath(muscle.id);
     const alt = own ? muscle.n : `${muscle.n} (ícone da região: ${muscle.r})`;
-    return `<img class="mfig mfig-${size}" src="${src}" alt="${FormatUtils.escapeHtml(alt)}" width="1024" height="1024" loading="lazy" decoding="async">`;
+    return `<img class="mfig mfig-${size}" src="${src}" alt="${FormatUtils.escapeHtml(alt)}" width="600" height="600" loading="lazy" decoding="async">`;
   }
 
   /** Corpo inteiro: vista anterior ou posterior do data.zip (sem sobreposição de formas) */
   static renderBodyView(viewKey = 'front') {
     const key = MuscleRecoveryModel.BODY_VIEW_IMAGES[viewKey] ? viewKey : 'front';
     const label = MuscleRecoveryModel.BODY_VIEW_LABELS[key];
-    return `<figure class="bfig"><img src="${MuscleRecoveryModel.BODY_VIEW_IMAGES[key]}" alt="Sistema muscular humano, vista ${label}" width="896" height="1200" decoding="async"></figure>`;
+    return `<figure class="bfig"><img src="${MuscleRecoveryModel.BODY_VIEW_IMAGES[key]}" alt="Sistema muscular humano, vista ${label}" width="900" height="1200" decoding="async"></figure>`;
   }
 
   /**
