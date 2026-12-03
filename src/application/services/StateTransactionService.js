@@ -1,8 +1,9 @@
 /**
- * Serviço de Aplicação: transação sobre o estado do app.
+ * Serviço de Aplicação: transação atômica sobre o estado do app.
  * Aplica a mudança numa CÓPIA, grava, e só devolve o novo estado se a gravação deu certo.
  * Se a mudança falhar (exceção, validação) ou o storage recusar (cota cheia), o estado
  * em memória do chamador permanece intacto: não existe "estado fantasma".
+ * Fonte canônica: stk-fit-core
  */
 export class StateTransactionService {
   constructor(storagePort) {

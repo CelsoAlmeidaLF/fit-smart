@@ -178,7 +178,7 @@ export class OnboardingController {
         if (skip) skip.onclick = () => { PinPad.clearActive(); this._pin = null; this._finish(); };
       },
       onDone: async pin => {
-        this._pin = { hash: await BiometricsAdapter.hashPin(pin), len: pin.length };
+        this._pin = { hash: await BiometricsAdapter.createPinRecord(pin), len: pin.length };
         PinPad.clearActive();
         if (await BiometricsAdapter.isAvailable()) this._renderBioOffer();
         else this._finish();

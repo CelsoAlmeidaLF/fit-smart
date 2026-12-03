@@ -4,8 +4,7 @@ import fs from 'node:fs';
 
 /**
  * Trava de regressão: toda chamada `Classe.metodo(` ou `this._servico.metodo(` escrita nos
- * controllers precisa existir de fato. Pegou FormatUtils.uid e WebAudioAdapter.playPinSuccess,
- * que só quebravam quando o usuário clicava ("is not a function").
+ * controllers precisa existir de fato.
  */
 const root = new URL('../', import.meta.url);
 const imp = async p => import(new URL(p, root));
@@ -14,8 +13,11 @@ test('controllers só chamam métodos que existem', async () => {
   const statics = {
     FormatUtils: (await imp('src/domain/utils/FormatUtils.js')).FormatUtils,
     BiometricsAdapter: (await imp('src/infrastructure/security/BiometricsAdapter.js')).BiometricsAdapter,
+    PinGuardService: (await imp('src/application/services/PinGuardService.js')).PinGuardService,
+    PinLockPolicy: (await imp('src/domain/models/PinLockPolicy.js')).PinLockPolicy,
     PinPad: (await imp('src/ui/components/PinPad.js')).PinPad,
     WebAudioAdapter: (await imp('src/infrastructure/audio/WebAudioAdapter.js')).WebAudioAdapter,
+    ResilientAudioHaptics: (await imp('src/infrastructure/audio/ResilientTimerCore.js')).ResilientAudioHaptics,
     SecurityRecoveryService: (await imp('src/infrastructure/security/SecurityRecoveryService.js')).SecurityRecoveryService,
     BmrTdeeCalculatorModel: (await imp('src/domain/models/BmrTdeeCalculatorModel.js')).BmrTdeeCalculatorModel,
     HydrationModel: (await imp('src/domain/models/HydrationModel.js')).HydrationModel,
@@ -27,9 +29,14 @@ test('controllers só chamam métodos que existem', async () => {
     OnboardingModel: (await imp('src/domain/models/OnboardingModel.js')).OnboardingModel,
     DiaryShortcutsModel: (await imp('src/domain/models/DiaryShortcutsModel.js')).DiaryShortcutsModel,
     CadastroListModel: (await imp('src/domain/models/CadastroListModel.js')).CadastroListModel,
-    FoodEntryModel: (await imp('src/domain/models/FoodEntryModel.js')).FoodEntryModel
+    FoodEntryModel: (await imp('src/domain/models/FoodEntryModel.js')).FoodEntryModel,
+    HtmlSanitizer: (await imp('src/domain/utils/HtmlSanitizer.js')).HtmlSanitizer
   };
   const AppController = (await imp('src/ui/controllers/AppController.js')).AppController;
+  const Dash = (await imp('src/ui/controllers/DashboardViewController.js')).DashboardViewController;
+  const Weight = (await imp('src/ui/controllers/WeightViewController.js')).WeightViewController;
+  const Workout = (await imp('src/ui/controllers/WorkoutViewController.js')).WorkoutViewController;
+  const Settings = (await imp('src/ui/controllers/SettingsViewController.js')).SettingsViewController;
   const Onb = (await imp('src/ui/controllers/OnboardingController.js')).OnboardingController;
   const Cad = (await imp('src/ui/controllers/CadastrosController.js')).CadastrosController;
   const Reg = (await imp('src/ui/controllers/RegistroSheets.js')).RegistroSheets;
@@ -40,10 +47,24 @@ test('controllers só chamam métodos que existem', async () => {
     'this._tx': (await imp('src/application/services/StateTransactionService.js')).StateTransactionService,
     'this._sheet': (await imp('src/ui/components/BottomSheet.js')).BottomSheet,
     'this._toast': (await imp('src/ui/components/Toast.js')).Toast,
-    'this._app': AppController
+    'this._app': AppController,
+    'this._dash': Dash,
+    'this._weight': Weight,
+    'this._workoutView': Workout,
+    'this._settings': Settings
   };
+  const controllers = [
+    ['src/ui/controllers/AppController.js', AppController],
+    ['src/ui/controllers/DashboardViewController.js', Dash],
+    ['src/ui/controllers/WeightViewController.js', Weight],
+    ['src/ui/controllers/WorkoutViewController.js', Workout],
+    ['src/ui/controllers/SettingsViewController.js', Settings],
+    ['src/ui/controllers/OnboardingController.js', Onb],
+    ['src/ui/controllers/CadastrosController.js', Cad],
+    ['src/ui/controllers/RegistroSheets.js', Reg]
+  ];
   const faltando = [];
-  for (const [file, self] of [['src/ui/controllers/AppController.js', AppController], ['src/ui/controllers/OnboardingController.js', Onb], ['src/ui/controllers/CadastrosController.js', Cad], ['src/ui/controllers/RegistroSheets.js', Reg]]) {
+  for (const [file, self] of controllers) {
     const src = fs.readFileSync(new URL(file, root), 'utf8');
     for (const [name, cls] of Object.entries(statics)) {
       for (const m of src.matchAll(new RegExp(`\\b${name}\\.([A-Za-z_]\\w*)\\s*\\(`, 'g'))) {

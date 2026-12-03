@@ -1,0 +1,67 @@
+/* ==========================================================================
+   STK Fit Core — Tokens Base Compartilhados (Aero / Glassmorphism 2.0)
+   Fonte canônica: stk-fit-core/src/ui/styles/tokens-base.css
+   Otimizado para aceleração GPU (transform / opacity) e acessibilidade.
+   ========================================================================== */
+
+:root {
+  --stk-blur: blur(18px) saturate(180%);
+  --stk-blur-strong: blur(24px) saturate(190%);
+  --stk-radius-card: 22px;
+  --stk-radius-control: 14px;
+  --stk-radius-pill: 999px;
+  --stk-ease-gpu: cubic-bezier(0.22, 1, 0.36, 1);
+  --stk-transition-fast: 180ms var(--stk-ease-gpu);
+  --stk-transition-med: 280ms var(--stk-ease-gpu);
+
+  /* Superfícies & Semântica Aero Light */
+  --stk-focus-ring: 2px solid var(--accent, #2279CA);
+  --stk-surface-glass: rgba(255, 255, 255, 0.62);
+  --stk-surface-glass-strong: rgba(255, 255, 255, 0.84);
+  --stk-border-glass: rgba(255, 255, 255, 0.72);
+  --stk-shadow-elevated: 0 14px 34px -18px rgba(15, 42, 74, 0.34);
+  --stk-tabular: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+[data-theme="dark"] {
+  --stk-focus-ring: 2px solid var(--accent, #5DB4F5);
+  --stk-surface-glass: rgba(28, 46, 76, 0.48);
+  --stk-surface-glass-strong: rgba(24, 40, 68, 0.8);
+  --stk-border-glass: rgba(160, 200, 255, 0.16);
+  --stk-shadow-elevated: 0 18px 40px -20px rgba(0, 0, 0, 0.82);
+}
+
+/* Utilitários compartilhados GPU-accelerated */
+.stk-glass-panel {
+  backdrop-filter: var(--stk-blur);
+  -webkit-backdrop-filter: var(--stk-blur);
+  border-radius: var(--stk-radius-card);
+  box-shadow: var(--stk-shadow-elevated);
+  will-change: transform, opacity;
+  transition: transform var(--stk-transition-fast), opacity var(--stk-transition-fast);
+}
+
+.stk-tabular-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.stk-wake-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--stk-radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--accent-soft, rgba(34, 121, 202, 0.12));
+  color: var(--accent, #2279CA);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

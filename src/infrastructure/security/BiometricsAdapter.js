@@ -1,7 +1,32 @@
+import {
+  PinCryptoCore,
+  PIN_ITERATIONS,
+  bytesToBase64,
+  base64ToBytes
+} from './PinCryptoCore.js';
+
 /**
- * Adaptador de Segurança Local: Hashing de PIN e Autenticação Biométrica (WebAuthn)
+ * Adaptador de Segurança Local (Fit Smart): PBKDF2-SHA256 600k + Biometria WebAuthn
+ * Compatível com migração transparente de hashes legados (SHA-256 simples e fallback btoa).
  */
 export class BiometricsAdapter {
+  static async createPinRecord(pin, iterations = PIN_ITERATIONS) {
+    return PinCryptoCore.createPinRecord(pin, iterations);
+  }
+
+  static isLegacyPinRecord(stored) {
+    return PinCryptoCore.isLegacyPinRecord(stored);
+  }
+
+  /** Valida PBKDF2-SHA256 ou formatos legados do Fit Smart (SHA-256 simples / btoa). */
+  static async verifyPin(pin, stored) {
+    return PinCryptoCore.verifyPin(pin, stored, [
+      p => this.hashPin(p),
+      p => btoa('fit:' + p)
+    ]);
+  }
+
+  /** Hash legado mantido exclusivamente para retrocompatibilidade de verificação/migração. */
   static async hashPin(pinString) {
     try {
       const msgUint8 = new TextEncoder().encode('fit-systekna:' + pinString);
@@ -15,15 +40,15 @@ export class BiometricsAdapter {
   }
 
   static isValidPinFormat(pinString) {
-    return /^\d{4,6}$/.test(String(pinString || ''));
+    return PinCryptoCore.isValidPinFormat(pinString);
   }
 
   static bufferToBase64(buffer) {
-    return btoa(String.fromCharCode(...new Uint8Array(buffer)));
+    return bytesToBase64(buffer);
   }
 
   static base64ToBuffer(base64) {
-    return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+    return base64ToBytes(base64);
   }
 
   static async isAvailable() {

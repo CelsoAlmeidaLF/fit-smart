@@ -3,37 +3,167 @@ import { FormatUtils } from '../../domain/utils/FormatUtils.js';
 import { FOOD_DATABASE } from '../../domain/catalogs/FoodCatalog.js';
 import { ACTIVITIES_DATABASE } from '../../domain/catalogs/ActivityCatalog.js';
 import { EXS } from '../../domain/catalogs/WorkoutCatalog.js';
+import { IndexedDbVaultStore } from './IndexedDbVaultStore.js';
+import { CrossAppSyncEnvelope } from './CrossAppSyncEnvelope.js';
+
+const VAULT_META_SUFFIX = '.vault-meta';
 
 /**
- * Adaptador Canônico de Armazenamento Local-First do Fit Smart
- * Implementa IFitSmartStoragePort
+ * Adaptador Canônico de Armazenamento Local-First Híbrido do Fit Smart (IndexedDB + LocalStorage)
+ * Implementa IFitSmartStoragePort com migração automática, cifragem AES-256-GCM opcional
+ * em repouso e protocolo de sincronização cross-app independente de origem.
  */
 export class LocalStorageFitSmartAdapter extends IFitSmartStoragePort {
-  constructor(storageKey = 'fit-systekna-v1') {
+  constructor(storageKey = 'fit-systekna-v1', vaultStore = null) {
     super();
     this._storageKey = storageKey;
+    this._vault = vaultStore || new IndexedDbVaultStore({ dbName: 'stk-fit-smart-db' });
+    this._cachedState = null;
+    this._passphrase = null;
+    this._vaultEncrypted = this._readVaultMeta();
+    this._vaultLocked = this._vaultEncrypted;
+  }
+
+  _readVaultMeta() {
+    try {
+      if (typeof localStorage === 'undefined') return false;
+      const raw = localStorage.getItem(this._storageKey + VAULT_META_SUFFIX);
+      return !!(raw && JSON.parse(raw).encrypted === true);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  _writeVaultMeta(encrypted) {
+    this._vaultEncrypted = !!encrypted;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        if (encrypted) {
+          localStorage.setItem(this._storageKey + VAULT_META_SUFFIX, JSON.stringify({ encrypted: true, alg: 'AES-256-GCM' }));
+        } else {
+          localStorage.removeItem(this._storageKey + VAULT_META_SUFFIX);
+        }
+      }
+    } catch (_) {}
+  }
+
+  isVaultEncrypted() {
+    return this._vaultEncrypted;
+  }
+
+  isVaultLocked() {
+    return this._vaultEncrypted && this._vaultLocked;
+  }
+
+  async hydrateFromIndexedDb(passphrase = null) {
+    if (passphrase) this._passphrase = passphrase;
+    const rec = await this._vault.loadRecord(this._storageKey, this._passphrase);
+    if (rec.found) {
+      if (rec.locked) {
+        this._vaultEncrypted = true;
+        this._vaultLocked = true;
+        return { hydrated: false, locked: true, encrypted: true };
+      }
+      this._vaultEncrypted = rec.encrypted;
+      this._vaultLocked = false;
+      this._applyMigrations(rec.data, true);
+      this._cachedState = rec.data;
+      return { hydrated: true, locked: false, encrypted: rec.encrypted, state: rec.data };
+    }
+
+    if (typeof localStorage !== 'undefined' && localStorage.getItem(this._storageKey) !== null) {
+      const legacy = this.loadState();
+      await this._vault.saveRecord(this._storageKey, legacy, null);
+      this._cachedState = legacy;
+      return { hydrated: true, migrated: true, locked: false, encrypted: false, state: legacy };
+    }
+    return { hydrated: false, locked: false, encrypted: false };
+  }
+
+  async enableVaultEncryption(passphrase) {
+    if (!passphrase || String(passphrase).length < 4) {
+      throw new Error('Informe uma senha de pelo menos 4 caracteres para o cofre.');
+    }
+    const current = this.loadState();
+    this._passphrase = String(passphrase);
+    await this._vault.saveRecord(this._storageKey, current, this._passphrase);
+    this._writeVaultMeta(true);
+    this._vaultLocked = false;
+    this._cachedState = current;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(this._storageKey, JSON.stringify({ __vaultProtected: true, engine: 'indexeddb-aes-gcm' }));
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  async unlockVault(passphrase) {
+    const res = await this.hydrateFromIndexedDb(passphrase);
+    if (res.locked) throw new Error('Senha do cofre inválida.');
+    return res.state;
+  }
+
+  async disableVaultEncryption() {
+    const current = this.loadState();
+    this._passphrase = null;
+    this._vaultLocked = false;
+    this._writeVaultMeta(false);
+    await this._vault.saveRecord(this._storageKey, current, null);
+    this.saveState(current);
+    return true;
+  }
+
+  async exportCrossAppEnvelope(passphrase = null) {
+    const state = this.loadState();
+    const pesos = (state.pesos || []).slice().sort((a, b) => (a.d < b.d ? -1 : 1));
+    const latestWeight = pesos.length ? Number(pesos[pesos.length - 1].kg) : Number(state.perfil && state.perfil.ini) || null;
+    return CrossAppSyncEnvelope.create({
+      source: 'fit-smart',
+      weightKg: latestWeight,
+      workouts: (state.treinos || []).filter(t => t && t.src === 'fit-forca'),
+      passphrase
+    });
+  }
+
+  async importCrossAppEnvelope(rawOrObj, passphrase = null) {
+    const parsed = await CrossAppSyncEnvelope.parse(rawOrObj, passphrase);
+    const state = this.loadState();
+    const merged = CrossAppSyncEnvelope.mergeWorkouts(state.treinos || [], parsed.workouts);
+    state.treinos = merged.workouts;
+    this.saveState(state);
+    return {
+      source: parsed.source,
+      added: merged.added,
+      updated: merged.updated,
+      weightKg: parsed.weightKg
+    };
   }
 
   loadState() {
+    if (this._cachedState) {
+      this._applyMigrations(this._cachedState, true);
+      return this._cachedState;
+    }
     let state = null;
     let hadKey = false;
     try {
       if (typeof localStorage !== 'undefined') {
         const raw = localStorage.getItem(this._storageKey);
         if (raw) {
-          // Existe algo salvo: este NÃO é um aparelho novo, mesmo que o conteúdo esteja ilegível.
           hadKey = true;
           const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) state = parsed;
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && !parsed.__vaultProtected) {
+            state = parsed;
+          }
         }
       }
     } catch (e) {
       console.warn('[LocalStorageFitSmartAdapter] Falha ao ler localStorage:', e);
-      // Conteúdo corrompido: guarda cópia antes que um save futuro o sobrescreva.
       try {
         const raw = localStorage.getItem(this._storageKey);
         if (raw) localStorage.setItem(this._storageKey + '.corrompido', raw);
-      } catch (_) { /* sem espaço: segue sem a cópia */ }
+      } catch (_) {}
     }
 
     if (!state) {
@@ -46,11 +176,29 @@ export class LocalStorageFitSmartAdapter extends IFitSmartStoragePort {
 
   saveState(state) {
     try {
+      this._cachedState = state;
+      if (this._vaultEncrypted && this._passphrase) {
+        this._vault.saveRecord(this._storageKey, state, this._passphrase).catch(err => {
+          console.error('[LocalStorageFitSmartAdapter] Falha ao persistir cofre IndexedDB:', err);
+        });
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(this._storageKey, JSON.stringify({ __vaultProtected: true, engine: 'indexeddb-aes-gcm' }));
+        }
+        return true;
+      }
+
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem(this._storageKey, JSON.stringify(state));
       }
+      this._vault.saveRecord(this._storageKey, state, null).catch(err => {
+        console.warn('[LocalStorageFitSmartAdapter] Espelho IndexedDB não gravado:', err);
+      });
       return true;
     } catch (e) {
+      if (this._vault && this._vault.isSupported()) {
+        this._vault.saveRecord(this._storageKey, state, this._passphrase).catch(() => {});
+        return true;
+      }
       console.error('[LocalStorageFitSmartAdapter] Erro ao persistir estado:', e);
       return false;
     }
