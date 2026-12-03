@@ -1,31 +1,18 @@
+import { ResilientAudioHaptics } from './ResilientTimerCore.js';
+
 /**
- * Adaptador de Áudio e Feedback Háptico
+ * Adaptador de Áudio e Feedback Háptico (Fit Smart)
+ * Delega ao núcleo compartilhado ResilientAudioHaptics (AudioContext desbloqueado + vibração).
  */
 export class WebAudioAdapter {
-  static beep() {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      [0, 0.25, 0.5].forEach(timeOffset => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.frequency.value = 880;
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        gain.gain.setValueAtTime(0.18, ctx.currentTime + timeOffset);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + timeOffset + 0.2);
-        osc.start(ctx.currentTime + timeOffset);
-        osc.stop(ctx.currentTime + timeOffset + 0.21);
-      });
-    } catch (e) {
-      console.warn('[WebAudioAdapter] AudioContext indisponível:', e);
-    }
+  static unlock() {
+    return ResilientAudioHaptics.unlock();
+  }
 
-    try {
-      if (navigator.vibrate) {
-        navigator.vibrate([200, 100, 200]);
-      }
-    } catch (e) {}
+  static beep() {
+    ResilientAudioHaptics.playAlert({
+      frequencies: [880, 880, 1174.66],
+      pattern: [200, 100, 200, 100, 300]
+    });
   }
 }

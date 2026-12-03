@@ -1,5 +1,6 @@
 import { APPIC } from '../assets/AppIcon.js';
 import { ico } from '../assets/IconNames.js';
+import { escapeHtml } from '../../domain/utils/HtmlSanitizer.js';
 
 /**
  * Componente Visual de Teclado Numérico Seguro (PIN Pad)
@@ -30,8 +31,8 @@ export class PinPad {
     containerEl.innerHTML = `
       <div class="pp">
         ${options.logo === false ? '' : `<img class="appic sm" src="${APPIC}" alt="">`}
-        <h3 class="pp-t">${options.title || 'PIN'}</h3>
-        <p class="pp-s">${options.sub || ''}</p>
+        <h3 class="pp-t">${escapeHtml(options.title || 'PIN')}</h3>
+        <p class="pp-s">${escapeHtml(options.sub || '')}</p>
         <div class="pp-d">${'<i></i>'.repeat(6)}</div>
         <div class="pp-e" role="alert"></div>
         <div class="pp-k">
@@ -97,6 +98,11 @@ export class PinPad {
         draw();
         return;
       }
+      const lockMsg = typeof options.locked === 'function' ? options.locked() : '';
+      if (lockMsg) {
+        err.textContent = lockMsg;
+        return;
+      }
       if (v.length >= 6) return;
       v += k;
       err.textContent = '';
@@ -111,7 +117,8 @@ export class PinPad {
           return;
         }
         if (v.length >= (options.len || 6)) {
-          fail(options.err || 'PIN incorreto. Tente de novo.');
+          const msg = typeof options.err === 'function' ? options.err() : options.err;
+          fail(msg || 'PIN incorreto. Tente de novo.');
         }
       }
     };
@@ -134,6 +141,8 @@ export class PinPad {
     };
 
     this.activePad = containerEl;
+    const initLock = typeof options.locked === 'function' ? options.locked() : '';
+    if (initLock) err.textContent = initLock;
     draw();
     return { fail };
   }
