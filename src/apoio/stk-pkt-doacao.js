@@ -19,6 +19,14 @@
 (function () {
   'use strict';
 
+  /* Ícones Lucide (ISC, lucide-static 1.86.0) inline: o pacote não depende de nada externo. */
+  const LUCIDE = {
+    star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+    coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+  };
+  const ico = (nome, tam, extra) => '<svg class="dz-ico" width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"' + (extra || '') + '>' + LUCIDE[nome] + '</svg>';
+
   // ───────────── CONFIGURAÇÃO ─────────────
   const CONFIG = {
     pix: {
@@ -173,7 +181,7 @@
     <div class="dz-avg" data-avg><span>carregando média…</span></div>
     <span class="dz-label" style="text-align:center">Sua nota para este app</span>
     <div class="dz-stars" role="radiogroup" aria-label="Nota de 1 a 5">
-      ${[1, 2, 3, 4, 5].map((n) => `<button class="dz-star" role="radio" aria-checked="false" aria-label="${n} de 5" data-n="${n}"><svg width="28" height="28" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-269 294-157q-8 5-17 4.5t-16-5.5q-7-5-10.5-13t-1.5-18l49-212-164-143q-8-7-9.5-15.5t.5-16.5q2-8 9-13.5t17-6.5l217-19 84-200q4-9 12-13.5t16-4.5q8 0 16 4.5t12 13.5l84 200 217 19q10 1 17 6.5t9 13.5q2 8 .5 16.5T826-544L662-401l49 212q2 10-1.5 18T699-158q-7 5-16 5.5t-17-4.5L480-269Z"/></svg></button>`).join('')}
+      ${[1, 2, 3, 4, 5].map((n) => `<button class="dz-star" role="radio" aria-checked="false" aria-label="${n} de 5" data-n="${n}">${ico('star', 28)}</button>`).join('')}
     </div>
     <div class="dz-star-label" data-star-label></div>
     <button class="dz-btn" data-enviar="avaliar" disabled>Enviar avaliação</button>
@@ -351,7 +359,7 @@
             ${temFeedback ? `<button role="tab" data-tab="avaliar" aria-selected="false">Avaliar</button>
             <button role="tab" data-tab="sugerir" aria-selected="false">Sugerir</button>` : ''}
           </div>
-          <button class="dz-close" aria-label="Fechar">×</button>
+          <button class="dz-close" aria-label="Fechar">${ico('x', 22)}</button>
         </div>
         <section data-painel="apoiar">${htmlApoiar()}</section>
         ${temFeedback ? `<section data-painel="avaliar" class="dz-hidden">${htmlAvaliar()}</section>
@@ -419,7 +427,7 @@
     const b = document.createElement('button');
     b.className = 'dz-root dz-fab';
     b.type = 'button';
-    b.innerHTML = '<svg width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><path d="M442-242q-116 0-199-80.04-83-80.05-83-194.96v-263q0-24.75 17.63-42.38Q195.25-840 220-840h529q54.27 0 92.64 37Q880-766 880-712q0 60-37 106t-94 46h-25v43q0 114.91-83 194.96Q558-242 442-242ZM220-620h444v-160H220v160Zm222 318q91 0 156.5-62T664-517v-43H220v43q0 91 65.5 153T442-302Zm282-318h25q33 0 52-28.5t19-63.5q0-29-21-48.5T749-780h-25v160ZM190-120q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h580q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H190Zm252-440Z"/></svg><span>Apoiar</span>';
+    b.innerHTML = ico('coffee', 20, ' style="vertical-align:-5px;margin-right:6px"') + '<span>Apoiar</span>';
     b.addEventListener('click', () => abrir());
     document.body.appendChild(b);
   }

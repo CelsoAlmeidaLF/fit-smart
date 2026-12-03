@@ -17,47 +17,47 @@ export class MuscleRecoveryModel {
   };
 
   static MUSCLE_IMAGE_MAP = {
-    'peitoral-maior': 'assets/musculos/04_peitoral_ombros_pescoco/14_peitoral_maior.webp',
-    'deltoides-geral': 'assets/musculos/04_peitoral_ombros_pescoco/15_deltoides_geral.webp',
-    'deltoide-anterior': 'assets/musculos/04_peitoral_ombros_pescoco/16_deltoide_anterior.webp',
-    'deltoide-lateral': 'assets/musculos/04_peitoral_ombros_pescoco/17_deltoide_lateral.webp',
-    'esternocleidomastoideo-pescoco': 'assets/musculos/04_peitoral_ombros_pescoco/18_esternocleidomastoideo_pescoco.webp',
-    'latissimo-do-dorso': 'assets/musculos/05_costas_manguito_rotador/19_latissimo_do_dorso.webp',
-    'trapezio': 'assets/musculos/05_costas_manguito_rotador/20_trapezio.webp',
-    'romboides': 'assets/musculos/05_costas_manguito_rotador/21_romboides.webp',
-    'eretor-da-espinha': 'assets/musculos/05_costas_manguito_rotador/22_eretor_da_espinha.webp',
-    'quadrado-lombar': 'assets/musculos/05_costas_manguito_rotador/23_quadrado_lombar.webp',
-    'redondo-maior-deltoide-posterior': 'assets/musculos/05_costas_manguito_rotador/24_redondo_maior_deltoide_posterior.webp',
-    'supraespinal': 'assets/musculos/05_costas_manguito_rotador/25_supraespinal.webp',
-    'infraespinal': 'assets/musculos/05_costas_manguito_rotador/26_infraespinal.webp',
-    'redondo-menor': 'assets/musculos/05_costas_manguito_rotador/27_redondo_menor.webp',
-    'reto-abdominal': 'assets/musculos/06_abdomen_core/28_reto_abdominal.webp',
-    'obliquos-externos': 'assets/musculos/06_abdomen_core/29_obliquos_externos.webp',
-    'transverso-do-abdomen': 'assets/musculos/06_abdomen_core/30_transverso_do_abdomen.webp',
-    'serratil-anterior': 'assets/musculos/06_abdomen_core/31_serratil_anterior.webp',
-    'biceps-braquial': 'assets/musculos/07_bracos_antebracos/32_biceps_braquial.webp',
-    'coracobraquial-cabeca-curta-biceps': 'assets/musculos/07_bracos_antebracos/33_coracobraquial_cabeca_curta_biceps.webp',
-    'braquial': 'assets/musculos/07_bracos_antebracos/34_braquial.webp',
-    'triceps-braquial-geral': 'assets/musculos/07_bracos_antebracos/35_triceps_braquial_geral.webp',
-    'cabeca-longa-triceps': 'assets/musculos/07_bracos_antebracos/36_cabeca_longa_triceps.webp',
-    'antebraco-geral': 'assets/musculos/07_bracos_antebracos/37_antebraco_geral.webp',
-    'braquiorradial': 'assets/musculos/07_bracos_antebracos/38_braquiorradial.webp',
-    'flexores-do-antebraco': 'assets/musculos/07_bracos_antebracos/39_flexores_do_antebraco.webp',
-    'extensores-do-antebraco': 'assets/musculos/07_bracos_antebracos/40_extensores_do_antebraco.webp',
-    'gluteo-maximo': 'assets/musculos/08_gluteos_quadril_coxas/41_gluteo_maximo.webp',
-    'gluteo-medio': 'assets/musculos/08_gluteos_quadril_coxas/42_gluteo_medio.webp',
-    'tensor-da-fascia-lata': 'assets/musculos/08_gluteos_quadril_coxas/43_tensor_da_fascia_lata.webp',
-    'quadriceps-geral': 'assets/musculos/08_gluteos_quadril_coxas/44_quadriceps_geral.webp',
-    'vasto-medial': 'assets/musculos/08_gluteos_quadril_coxas/45_vasto_medial.webp',
-    'isquiotibiais-geral': 'assets/musculos/08_gluteos_quadril_coxas/46_isquiotibiais_geral.webp',
-    'biceps-femoral': 'assets/musculos/08_gluteos_quadril_coxas/47_biceps_femoral.webp',
-    'adutores-da-coxa': 'assets/musculos/08_gluteos_quadril_coxas/48_adutores_da_coxa.webp',
-    'gracil': 'assets/musculos/08_gluteos_quadril_coxas/49_gracil.webp',
-    'sartorio': 'assets/musculos/08_gluteos_quadril_coxas/50_sartorio.webp',
-    'gastrocnemio': 'assets/musculos/09_pernas_panturrilhas/51_gastrocnemio.webp',
-    'soleo': 'assets/musculos/09_pernas_panturrilhas/52_soleo.webp',
-    'tibial-anterior': 'assets/musculos/09_pernas_panturrilhas/53_tibial_anterior.webp',
-    'fibulares-longo-e-curto': 'assets/musculos/09_pernas_panturrilhas/54_fibulares_longo_e_curto.webp'
+    'peitoral-maior': 'assets/musculos/04_peitoral_ombros_pescoco/14_peitoral_maior.jpg',
+    'deltoides-geral': 'assets/musculos/04_peitoral_ombros_pescoco/15_deltoides_geral.jpg',
+    'deltoide-anterior': 'assets/musculos/04_peitoral_ombros_pescoco/16_deltoide_anterior.jpg',
+    'deltoide-lateral': 'assets/musculos/04_peitoral_ombros_pescoco/17_deltoide_lateral.jpg',
+    'esternocleidomastoideo-pescoco': 'assets/musculos/04_peitoral_ombros_pescoco/18_esternocleidomastoideo_pescoco.jpg',
+    'latissimo-do-dorso': 'assets/musculos/05_costas_manguito_rotador/19_latissimo_do_dorso.jpg',
+    'trapezio': 'assets/musculos/05_costas_manguito_rotador/20_trapezio.jpg',
+    'romboides': 'assets/musculos/05_costas_manguito_rotador/21_romboides.jpg',
+    'eretor-da-espinha': 'assets/musculos/05_costas_manguito_rotador/22_eretor_da_espinha.jpg',
+    'quadrado-lombar': 'assets/musculos/05_costas_manguito_rotador/23_quadrado_lombar.jpg',
+    'redondo-maior-deltoide-posterior': 'assets/musculos/05_costas_manguito_rotador/24_redondo_maior_deltoide_posterior.jpg',
+    'supraespinal': 'assets/musculos/05_costas_manguito_rotador/25_supraespinal.jpg',
+    'infraespinal': 'assets/musculos/05_costas_manguito_rotador/26_infraespinal.jpg',
+    'redondo-menor': 'assets/musculos/05_costas_manguito_rotador/27_redondo_menor.jpg',
+    'reto-abdominal': 'assets/musculos/06_abdomen_core/28_reto_abdominal.jpg',
+    'obliquos-externos': 'assets/musculos/06_abdomen_core/29_obliquos_externos.jpg',
+    'transverso-do-abdomen': 'assets/musculos/06_abdomen_core/30_transverso_do_abdomen.jpg',
+    'serratil-anterior': 'assets/musculos/06_abdomen_core/31_serratil_anterior.jpg',
+    'biceps-braquial': 'assets/musculos/07_bracos_antebracos/32_biceps_braquial.jpg',
+    'coracobraquial-cabeca-curta-biceps': 'assets/musculos/07_bracos_antebracos/33_coracobraquial_cabeca_curta_biceps.jpg',
+    'braquial': 'assets/musculos/07_bracos_antebracos/34_braquial.jpg',
+    'triceps-braquial-geral': 'assets/musculos/07_bracos_antebracos/35_triceps_braquial_geral.jpg',
+    'cabeca-longa-triceps': 'assets/musculos/07_bracos_antebracos/36_cabeca_longa_triceps.jpg',
+    'antebraco-geral': 'assets/musculos/07_bracos_antebracos/37_antebraco_geral.jpg',
+    'braquiorradial': 'assets/musculos/07_bracos_antebracos/38_braquiorradial.jpg',
+    'flexores-do-antebraco': 'assets/musculos/07_bracos_antebracos/39_flexores_do_antebraco.jpg',
+    'extensores-do-antebraco': 'assets/musculos/07_bracos_antebracos/40_extensores_do_antebraco.jpg',
+    'gluteo-maximo': 'assets/musculos/08_gluteos_quadril_coxas/41_gluteo_maximo.jpg',
+    'gluteo-medio': 'assets/musculos/08_gluteos_quadril_coxas/42_gluteo_medio.jpg',
+    'tensor-da-fascia-lata': 'assets/musculos/08_gluteos_quadril_coxas/43_tensor_da_fascia_lata.jpg',
+    'quadriceps-geral': 'assets/musculos/08_gluteos_quadril_coxas/44_quadriceps_geral.jpg',
+    'vasto-medial': 'assets/musculos/08_gluteos_quadril_coxas/45_vasto_medial.jpg',
+    'isquiotibiais-geral': 'assets/musculos/08_gluteos_quadril_coxas/46_isquiotibiais_geral.jpg',
+    'biceps-femoral': 'assets/musculos/08_gluteos_quadril_coxas/47_biceps_femoral.jpg',
+    'adutores-da-coxa': 'assets/musculos/08_gluteos_quadril_coxas/48_adutores_da_coxa.jpg',
+    'gracil': 'assets/musculos/08_gluteos_quadril_coxas/49_gracil.jpg',
+    'sartorio': 'assets/musculos/08_gluteos_quadril_coxas/50_sartorio.jpg',
+    'gastrocnemio': 'assets/musculos/09_pernas_panturrilhas/51_gastrocnemio.jpg',
+    'soleo': 'assets/musculos/09_pernas_panturrilhas/52_soleo.jpg',
+    'tibial-anterior': 'assets/musculos/09_pernas_panturrilhas/53_tibial_anterior.jpg',
+    'fibulares-longo-e-curto': 'assets/musculos/09_pernas_panturrilhas/54_fibulares_longo_e_curto.jpg'
   };
 
   static getMuscleIconPath(muscleId) {
@@ -66,37 +66,59 @@ export class MuscleRecoveryModel {
 
   /** Vistas do corpo inteiro (data.zip > 02_vistas_corporais_isoladas) */
   static BODY_VIEW_IMAGES = {
-    front: 'assets/musculos/02_vistas_corporais_isoladas/05_vista_anterior_frente.webp',
-    back: 'assets/musculos/02_vistas_corporais_isoladas/08_vista_posterior_costas.webp'
+    front: 'assets/musculos/02_vistas_corporais_isoladas/05_vista_anterior_frente.jpg',
+    back: 'assets/musculos/02_vistas_corporais_isoladas/08_vista_posterior_costas.jpg'
   };
 
   static BODY_VIEW_LABELS = { front: 'anterior (frente)', back: 'posterior (costas)' };
 
-  /** Ícones regionais (data.zip > icones_musculos_app_fitness), usados só se o músculo não tiver foto própria */
-  static REGIONAL_ICON_RULES = [
-    [/pescoço/i, 'assets/icones_musculos/01_peitoral_ombros_pescoco/03_icone_pescoco.webp'],
-    [/ombro/i, 'assets/icones_musculos/01_peitoral_ombros_pescoco/02_icone_deltoides.webp'],
-    [/peitoral/i, 'assets/icones_musculos/01_peitoral_ombros_pescoco/01_icone_peitoral_maior.webp'],
-    [/manguito|costas superiores/i, 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.webp'],
-    [/lombar/i, 'assets/icones_musculos/02_costas_manguito_rotador/06_icone_lombar_eretor_espinha.webp'],
-    [/costas/i, 'assets/icones_musculos/02_costas_manguito_rotador/04_icone_latissimo_do_dorso.webp'],
-    [/lateral|tórax/i, 'assets/icones_musculos/03_abdomen_core/09_icone_obliquos.webp'],
-    [/abd|core/i, 'assets/icones_musculos/03_abdomen_core/08_icone_reto_abdominal.webp'],
-    [/braço posterior/i, 'assets/icones_musculos/04_bracos_antebracos/11_icone_triceps.webp'],
-    [/braço/i, 'assets/icones_musculos/04_bracos_antebracos/10_icone_biceps.webp'],
-    [/antebraço/i, 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.webp'],
-    [/glúteo|quadril/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/13_icone_gluteo_maximo.webp'],
-    [/coxa posterior|posterolateral/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/15_icone_isquiotibiais.webp'],
-    [/coxa medial/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/16_icone_adutores_da_coxa.webp'],
-    [/coxa/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/14_icone_quadriceps.webp'],
-    [/panturrilha/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/17_icone_gastrocnemio.webp'],
-    [/perna/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/18_icone_tibial_anterior.webp']
-  ];
+  /** Ícone original de data/icones_musculos_app_fitness por músculo (o do próprio ou o do grupo mais próximo) */
+  static MUSCLE_ICON_MAP = {
+    'peitoral-maior': 'assets/icones_musculos/01_peitoral_ombros_pescoco/01_icone_peitoral_maior.jpg',
+    'deltoides-geral': 'assets/icones_musculos/01_peitoral_ombros_pescoco/02_icone_deltoides.jpg',
+    'deltoide-anterior': 'assets/icones_musculos/01_peitoral_ombros_pescoco/02_icone_deltoides.jpg',
+    'deltoide-lateral': 'assets/icones_musculos/01_peitoral_ombros_pescoco/02_icone_deltoides.jpg',
+    'esternocleidomastoideo-pescoco': 'assets/icones_musculos/01_peitoral_ombros_pescoco/03_icone_pescoco.jpg',
+    'latissimo-do-dorso': 'assets/icones_musculos/02_costas_manguito_rotador/04_icone_latissimo_do_dorso.jpg',
+    'trapezio': 'assets/icones_musculos/02_costas_manguito_rotador/05_icone_trapezio.jpg',
+    'romboides': 'assets/icones_musculos/02_costas_manguito_rotador/05_icone_trapezio.jpg',
+    'eretor-da-espinha': 'assets/icones_musculos/02_costas_manguito_rotador/06_icone_lombar_eretor_espinha.jpg',
+    'quadrado-lombar': 'assets/icones_musculos/02_costas_manguito_rotador/06_icone_lombar_eretor_espinha.jpg',
+    'redondo-maior-deltoide-posterior': 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.jpg',
+    'supraespinal': 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.jpg',
+    'infraespinal': 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.jpg',
+    'redondo-menor': 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.jpg',
+    'reto-abdominal': 'assets/icones_musculos/03_abdomen_core/08_icone_reto_abdominal.jpg',
+    'transverso-do-abdomen': 'assets/icones_musculos/03_abdomen_core/08_icone_reto_abdominal.jpg',
+    'obliquos-externos': 'assets/icones_musculos/03_abdomen_core/09_icone_obliquos.jpg',
+    'serratil-anterior': 'assets/icones_musculos/03_abdomen_core/09_icone_obliquos.jpg',
+    'biceps-braquial': 'assets/icones_musculos/04_bracos_antebracos/10_icone_biceps.jpg',
+    'coracobraquial-cabeca-curta-biceps': 'assets/icones_musculos/04_bracos_antebracos/10_icone_biceps.jpg',
+    'braquial': 'assets/icones_musculos/04_bracos_antebracos/10_icone_biceps.jpg',
+    'triceps-braquial-geral': 'assets/icones_musculos/04_bracos_antebracos/11_icone_triceps.jpg',
+    'cabeca-longa-triceps': 'assets/icones_musculos/04_bracos_antebracos/11_icone_triceps.jpg',
+    'antebraco-geral': 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.jpg',
+    'braquiorradial': 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.jpg',
+    'flexores-do-antebraco': 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.jpg',
+    'extensores-do-antebraco': 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.jpg',
+    'gluteo-maximo': 'assets/icones_musculos/05_gluteos_coxas_pernas/13_icone_gluteo_maximo.jpg',
+    'gluteo-medio': 'assets/icones_musculos/05_gluteos_coxas_pernas/13_icone_gluteo_maximo.jpg',
+    'tensor-da-fascia-lata': 'assets/icones_musculos/05_gluteos_coxas_pernas/13_icone_gluteo_maximo.jpg',
+    'quadriceps-geral': 'assets/icones_musculos/05_gluteos_coxas_pernas/14_icone_quadriceps.jpg',
+    'vasto-medial': 'assets/icones_musculos/05_gluteos_coxas_pernas/14_icone_quadriceps.jpg',
+    'sartorio': 'assets/icones_musculos/05_gluteos_coxas_pernas/14_icone_quadriceps.jpg',
+    'isquiotibiais-geral': 'assets/icones_musculos/05_gluteos_coxas_pernas/15_icone_isquiotibiais.jpg',
+    'biceps-femoral': 'assets/icones_musculos/05_gluteos_coxas_pernas/15_icone_isquiotibiais.jpg',
+    'adutores-da-coxa': 'assets/icones_musculos/05_gluteos_coxas_pernas/16_icone_adutores_da_coxa.jpg',
+    'gracil': 'assets/icones_musculos/05_gluteos_coxas_pernas/16_icone_adutores_da_coxa.jpg',
+    'gastrocnemio': 'assets/icones_musculos/05_gluteos_coxas_pernas/17_icone_gastrocnemio.jpg',
+    'soleo': 'assets/icones_musculos/05_gluteos_coxas_pernas/17_icone_gastrocnemio.jpg',
+    'tibial-anterior': 'assets/icones_musculos/05_gluteos_coxas_pernas/18_icone_tibial_anterior.jpg',
+    'fibulares-longo-e-curto': 'assets/icones_musculos/05_gluteos_coxas_pernas/18_icone_tibial_anterior.jpg'
+  };
 
   static getRegionalIconPath(muscle) {
-    const region = String((muscle && muscle.r) || '');
-    const rule = this.REGIONAL_ICON_RULES.find(([re]) => re.test(region));
-    return rule ? rule[1] : null;
+    return (muscle && this.MUSCLE_ICON_MAP[muscle.id]) || null;
   }
 
   /** Foto própria do músculo; se não houver, ícone regional; nunca desenho por código */
@@ -104,17 +126,14 @@ export class MuscleRecoveryModel {
     return this.getMuscleIconPath(muscle.id) || this.getRegionalIconPath(muscle);
   }
 
-  static getStatusIconSvg(key) {
-    switch (key) {
-      case 'ok':
-        return '<svg class="fi ms-i" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="m421-389-98-98q-9-9-22-9t-23 10q-9 9-9 22t9 22l122 123q9 9 21 9t21-9l239-239q10-10 10-23t-10-23q-10-9-23.5-8.5T635-603L421-389Zm59 309q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Z"/></svg>';
-      case 'warn':
-        return '<svg class="fi ms-i" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M513-492v-171q0-13-8.5-21.5T483-693q-13 0-21.5 8.5T453-663v183q0 6 2 11t6 10l144 149q9 10 22.5 9.5T650-310q9-9 9-22t-9-22L513-492ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-82 31.5-155t86-127.5Q252-817 325-848.5T480-880q82 0 155 31.5t127.5 86Q817-708 848.5-635T880-480q0 82-31.5 155t-86 127.5Q708-143 635-111.5T480-80Z"/></svg>';
-      case 'bad':
-        return '<svg class="fi ms-i" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Z"/></svg>';
-      default:
-        return '<svg class="fi ms-i" width="18" height="18" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M310-453h340q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5H310q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5ZM480.27-80q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Z"/></svg>';
-    }
+  /** Nome do ícone Lucide de cada status: ok = check, warn = hourglass, bad = moon (descanso), novo = minus. */
+  static getStatusIconName(key) {
+    return { ok: 'check', warn: 'hourglass', bad: 'moon' }[key] || 'minus';
+  }
+
+  /** <svg> Lucide (18 px) do status, via fachada global FinancIcons (vazio fora do navegador). */
+  static getStatusIconSvg(key, size = 18) {
+    return globalThis.FinancIcons?.svg(this.getStatusIconName(key), { size }) ?? '';
   }
 
   /**

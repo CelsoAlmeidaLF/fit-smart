@@ -131,3 +131,9 @@ test('WorkoutDietService - Balanço Energético Diário e Transações', () => {
   assert.equal(balance.burnedKcal, 300);
   assert.equal(balance.remainingKcal, balance.targetKcal + 300 - 900);
 });
+
+test('BmrTdeeCalculatorModel.calculateDailyDeficit - usa o TDEE exato (sem arredondar a TMB) e nunca fica negativo', () => {
+  // 79,2 kg, 170 cm, 30 anos, homem, fator 1,2: TMB exata 1.709,5 -> TDEE 2.051,4 -> meta 1.570 => 481
+  assert.equal(BmrTdeeCalculatorModel.calculateDailyDeficit(79.2, 170, 30, true, 1.2, 1570), 481);
+  assert.equal(BmrTdeeCalculatorModel.calculateDailyDeficit(79.2, 170, 30, true, 1.2, 9999), 0);
+});

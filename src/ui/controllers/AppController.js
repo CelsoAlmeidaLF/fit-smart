@@ -9,14 +9,27 @@ import { WebAudioAdapter } from '../../infrastructure/audio/WebAudioAdapter.js';
 import { PinPad } from '../components/PinPad.js';
 import { APPIC } from '../assets/AppIcon.js';
 import { SecurityRecoveryService } from '../../infrastructure/security/SecurityRecoveryService.js';
+import { StateTransactionService } from '../../application/services/StateTransactionService.js';
+import { WorkoutSessionModel } from '../../domain/models/WorkoutSessionModel.js';
+import { WeightModel } from '../../domain/models/WeightModel.js';
+import { MilestoneModel } from '../../domain/models/MilestoneModel.js';
+import { SettingsModel } from '../../domain/models/SettingsModel.js';
+import { OnboardingModel } from '../../domain/models/OnboardingModel.js';
+import { OnboardingController } from './OnboardingController.js';
+import { CadastrosController } from './CadastrosController.js';
+import { RegistroSheets } from './RegistroSheets.js';
+import { DiaryShortcutsModel } from '../../domain/models/DiaryShortcutsModel.js';
+import { BODY } from '../assets/BodyMap.js';
+import { iconBadge, ico } from '../assets/IconNames.js';
 
 /**
  * Controller Central da Interface de Fit Smart (MVC / Hexagonal Presentation Layer)
  * Coordena navegação, renderização reativa, abas de configuração, onboarding e segurança
  */
 export class AppController {
-  constructor({ storageAdapter, healthService, workoutDietService, bottomSheet, toast }) {
+  constructor({ storageAdapter, healthService, workoutDietService, bottomSheet, toast, stateTransaction }) {
     this._storage = storageAdapter;
+    this._tx = stateTransaction || new StateTransactionService(storageAdapter);
     this._health = healthService;
     this._workout = workoutDietService;
     this._sheet = bottomSheet;
@@ -28,6 +41,7 @@ export class AppController {
     this._mapV = 'front';
     this._mapSel = '';
     this._mapF = '';
+    this._mapPhoto = '';
     this._restInterval = null;
     this._restEnd = 0;
     this._activeDia = this._today;
@@ -36,14 +50,20 @@ export class AppController {
   }
 
   init() {
+    const appIconEl = document.querySelector('#appIc');
+    if (appIconEl) appIconEl.src = APPIC;
+    this._cad = new CadastrosController(this);
+    this._reg = new RegistroSheets(this);
     this._bindGlobalEvents();
-    this.setThemeMode(this._state.mode || 'auto');
+    // Aplica o tema salvo SEM gravar: abrir o app não pode escrever nada no aparelho de um usuário novo.
+    this.applyTheme(this._state.mode);
     this.renderAll();
     this.handleRoute();
 
-    if (!this._state.onb) {
+    if (OnboardingModel.shouldRun(this._state)) {
       this.startOnboarding();
     } else {
+      this._state.onb = true; // estado antigo com dados do usuário: nunca passa pelo cadastro
       this.checkAppLock();
     }
   }
@@ -56,8 +76,24 @@ export class AppController {
     this._storage.saveState(this._state);
   }
 
+  /**
+   * Muda o estado de forma transacional (cópia -> grava -> só então vira o estado em memória).
+   * Falha de gravação ou exceção na mudança deixam o estado atual intacto e avisam o usuário.
+   */
+  commit(mutator, falha = 'Não foi possível salvar. Verifique o espaço livre do aparelho.') {
+    const r = this._tx.commit(this._state, mutator);
+    if (r.ok) {
+      this._state = r.state;
+    } else if (r.reason !== 'cancelled') {
+      console.error('[Fit Smart] Falha ao salvar:', r.reason, r.error || '');
+      this._toast.show(falha);
+    }
+    return r;
+  }
+
   renderAll() {
     this.renderInicio();
+    this.renderMarcos();
     this.renderBars();
     this.renderPeso();
     this.renderDiario();
@@ -90,6 +126,7 @@ export class AppController {
       if (sb && !sb.dataset.cfgSmart) {
         const group = sb.parentElement;
         const forId = group.dataset.for;
+        if (group.classList.contains('tabs') && sb.scrollIntoView) sb.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
         const hiddenInput = forId ? document.getElementById(forId) : null;
         if (hiddenInput && hiddenInput.value !== sb.dataset.v) {
           hiddenInput.value = sb.dataset.v;
@@ -101,8 +138,12 @@ export class AppController {
           hiddenInput.dispatchEvent(new Event('change', { bubbles: true }));
         }
 
+        // Sub-abas de Saúde (Peso | IMC)
+        if (forId === 'hSeg') {
+          this.showSaude(sb.dataset.v);
+        }
         // Sub-abas de Diário
-        if (forId === 'dSeg') {
+        else if (forId === 'dSeg') {
           const sub = sb.dataset.v;
           const dDia = document.querySelector('#dDia');
           const dCard = document.querySelector('#dCard');
@@ -165,15 +206,7 @@ export class AppController {
       const delBtn = e.target.closest('[data-del]');
       if (delBtn) {
         const [k, id] = delBtn.dataset.del.split(':');
-        if (this._state[k]) {
-          const idx = this._state[k].findIndex(x => x.id === id);
-          if (idx >= 0) {
-            this._state[k].splice(idx, 1);
-            this.save();
-            this.renderAll();
-            this._toast.show('Registro excluído.');
-          }
-        }
+        this.deleteRecord(k, id);
         return;
       }
 
@@ -183,7 +216,8 @@ export class AppController {
         const act = actBtn.dataset.act;
         if (act === 'semana') this.sheetSemana();
         else if (act === 'novaficha') this.sheetEditFicha();
-        else if (act === 'novoex') this.showAddWorkoutSheet();
+        else if (act === 'novoex') this._cad.sheetExerc(null);
+        else if (act === 'novaativ') this._cad.sheetAtiv(null);
         return;
       }
 
@@ -201,10 +235,25 @@ export class AppController {
         return;
       }
 
-      // Seleção no Mapa Muscular [data-m]
-      const mBtn = e.target.closest('[data-m]');
-      if (mBtn) {
-        this._mapSel = this._mapSel === mBtn.dataset.m ? '' : mBtn.dataset.m;
+      // Favoritar uma refeição do Diário [data-fav]
+      const favBtn = e.target.closest('[data-fav]');
+      if (favBtn) {
+        this.sheetFavNew(favBtn.dataset.fav);
+        return;
+      }
+
+      // Região do desenho do Mapa Muscular [data-bm]
+      const bmBtn = e.target.closest('[data-bm]');
+      if (bmBtn) {
+        this._mapSel = this._mapSel === bmBtn.dataset.bm ? '' : bmBtn.dataset.bm;
+        this.renderMapa();
+        return;
+      }
+
+      // Cartão de foto do músculo [data-mp]
+      const mpBtn = e.target.closest('[data-mp]');
+      if (mpBtn) {
+        this._mapPhoto = this._mapPhoto === mpBtn.dataset.mp ? '' : mpBtn.dataset.mp;
         this.renderMapa();
         return;
       }
@@ -369,43 +418,52 @@ export class AppController {
     if (formPf) {
       formPf.onsubmit = e => {
         e.preventDefault();
-        const p = this._state.perfil || {};
-        const nEl = document.querySelector('#fNome');
-        const altEl = document.querySelector('#fAlt');
-        const nascEl = document.querySelector('#fNasc');
-        const sexoEl = document.querySelector('#fSexo');
-        const iniEl = document.querySelector('#fIni');
-        const metaEl = document.querySelector('#fMeta');
-        const ritEl = document.querySelector('#fRit');
-        const atvEl = document.querySelector('#fAtv');
-        const aguaEl = document.querySelector('#fAgua');
-
-        if (nEl) p.nome = nEl.value.trim();
-        if (altEl) p.alt = Number(altEl.value) || 170;
-        if (nascEl) p.nasc = nascEl.value;
-        if (sexoEl) p.sexo = sexoEl.value || 'm';
-        if (iniEl) p.ini = Number(iniEl.value) || 80;
-        if (metaEl) p.meta = Number(metaEl.value) || 75;
-        if (ritEl) p.ritmo = Number(ritEl.value) || 0.5;
-        if (atvEl) p.atv = Number(atvEl.value) || 1.375;
-        if (aguaEl) p.agua = Number(aguaEl.value) || 8;
-
-        this._state.perfil = p;
-        this.save();
+        const old = this._state.perfil || {};
+        const val = id => { const el = document.querySelector(id); return el ? el.value : ''; };
+        const num = id => parseFloat(String(val(id)).replace(',', '.'));
+        const perfil = {
+          ...old,
+          nome: val('#fNome').trim(),
+          alt: num('#fAlt'),
+          nasc: val('#fNasc') || old.nasc || '',
+          sexo: val('#fSexo') === 'f' ? 'f' : 'm',
+          ini: num('#fIni'),
+          meta: num('#fMeta'),
+          ritmo: num('#fRit') || 0.5,
+          ativ: num('#fAtv') || 1.2,
+          agua: Math.max(4, Math.min(16, parseInt(val('#fAgua'), 10) || 8))
+        };
+        delete perfil.atv; // campo antigo (gravado por engano); o cálculo sempre usou "ativ"
+        if (!(perfil.alt > 120 && perfil.alt < 230) || !(perfil.ini > 30) || !(perfil.meta > 30)) {
+          this._toast.show('Confira altura e pesos.');
+          return;
+        }
+        if (!this.commit(d => { d.perfil = perfil; }).ok) return;
         this.renderAll();
         this._toast.show('Perfil e metas salvos com sucesso.');
       };
     }
+
+    // 8. Aparência e preferências (valem na hora e continuam valendo após recarregar)
+    document.addEventListener('change', e => {
+      const t = e.target;
+      if (!t || !t.id) return;
+      if (t.id === 'fTema') this.setThemeMode(t.value);
+      else if (t.id === 'fHome') this.setHomeView(t.value);
+      else if (t.id === 'fBio') this.toggleBiometrics(t);
+    });
+    if (window.matchMedia) {
+      const mq = window.matchMedia('(prefers-color-scheme: dark)');
+      const onSys = () => { if ((this._state.mode || 'auto') === 'auto') this.applyTheme('auto'); };
+      if (mq.addEventListener) mq.addEventListener('change', onSys);
+    }
   }
 
   handleRoute() {
-    let h = (location.hash || '#inicio').replace('#', '').trim();
+    let h = (location.hash || '').replace('#', '').trim();
     if (h === 'perfil') h = 'config';
-    const v = this._views.includes(h)
-      ? h
-      : this._state.home && this._views.includes(this._state.home)
-      ? this._state.home
-      : 'inicio';
+    // Sem hash válido, abre na tela escolhida em Configurações ("Abrir o app em").
+    const v = this._views.includes(h) ? h : SettingsModel.normalizeHome(this._state.home);
 
     document.querySelectorAll('.view').forEach(el => {
       const isMatch = el.id === 'v-' + v;
@@ -424,9 +482,6 @@ export class AppController {
     if (v === 'peso') {
       setTimeout(() => this.drawWeightChart(), 60);
     }
-    if (v === 'inicio') {
-      setTimeout(() => this.drawEvoChart(), 60);
-    }
   }
 
   addWaterCup() {
@@ -441,26 +496,91 @@ export class AppController {
 
   // --- RENDERS DAS SEÇÕES ---
 
+  /** Exclui um registro (peso, refeição ou treino) com "Desfazer" por 5 segundos. */
+  deleteRecord(kind, id) {
+    if (!['pesos', 'comidas', 'treinos'].includes(kind)) return;
+    const probe = WeightModel.removeById(this._state[kind], id);
+    if (!probe.removed) return;
+    const r = this.commit(d => { d[kind] = WeightModel.removeById(d[kind], id).list; });
+    if (!r.ok) return;
+    this.renderAll();
+    this._toast.show('Registro excluído.', () => {
+      const back = this.commit(d => { d[kind] = WeightModel.restoreAt(d[kind], probe.removed, probe.index); });
+      if (back.ok) {
+        this.renderAll();
+        this._toast.show('Registro restaurado.');
+      }
+    });
+  }
+
+  /** Cartão "Marcos da jornada" (um marco a cada 5 kg até a meta). */
+  renderMarcos() {
+    const sec = document.querySelector('#mkSec');
+    const card = document.querySelector('#jMk');
+    if (!sec || !card) return;
+    const J = MilestoneModel.journey(this._state, this._workout.getCurrentWeight());
+    sec.hidden = !J;
+    if (!J) return;
+    const p = this._state.perfil;
+    const fmt = m => FormatUtils.formatNumber(m, m % 1 ? 1 : 0);
+    const cnt = document.querySelector('#mkCnt');
+    if (cnt) cnt.textContent = `${J.reached} de ${J.total}`;
+    card.innerHTML = `
+      <div class="hd2">
+        <span class="ic t-ok">${ico(J.next === null ? 'award' : 'trophy', 22)}</span>
+        <div class="t">
+          <b>${J.next === null ? 'Meta alcançada!' : 'Próximo marco: ' + fmt(J.next) + ' kg'}</b>
+          <small>${J.next === null ? 'Agora o foco é manter o peso' : J.reached ? 'Você já passou de ' + J.reached + ' marco' + (J.reached > 1 ? 's' : '') : 'Rumo ao primeiro marco'}</small>
+        </div>
+        ${J.next !== null ? `<div class="rest-kg"><b class="num">${FormatUtils.formatNumber(J.remainingKg, 1)}</b><small>kg restantes</small></div>` : ''}
+      </div>
+      ${J.next !== null ? `<div class="mkbar" title="Progresso até o próximo marco"><i style="--v:${J.progressPct}%"></i></div>` : '<div style="height:18px"></div>'}
+      <ol class="stp" style="--n:${J.window.length};--p:${J.stepProgress}">${J.window.map(w => `
+        <li class="${w.status}"><span class="dot">${w.status === 'ok' ? ico('check', 22) : w.isGoal && w.status === 'fu' ? ico('flag', 22) : ''}</span><b class="num">${fmt(w.kg)}</b><small>${w.isGoal ? 'meta' : 'kg'}</small></li>`).join('')}
+      </ol>
+      <div class="mkfoot"><span class="num">Início ${fmt(Number(p.ini))} kg</span><span class="num">${J.total > J.window.length ? (J.hiddenBefore ? '… ' : '') + 'mostrando ' + J.window.length + ' de ' + J.total + (J.hiddenAfter ? ' …' : '') : 'Um marco a cada 5 kg'}</span><span class="num">Meta ${fmt(Number(p.meta))} kg</span></div>`;
+  }
+
+  /**
+   * Celebra os marcos recém-alcançados e os marca em mkOk para não repetir.
+   * Devolve true se abriu a celebração.
+   */
+  celebrateMilestones() {
+    const c = MilestoneModel.celebration(this._state);
+    if (!c) return false;
+    const r = this.commit(d => {
+      d.mkOk = Array.isArray(d.mkOk) ? d.mkOk : [];
+      d.mkOk.push(...c.novos.filter(m => !d.mkOk.includes(m)));
+    });
+    if (!r.ok) return false;
+    const m = c.marco;
+    this._sheet.open(`
+      <div style="text-align:center">
+        <div class="logo">${ico(c.fim ? 'award' : 'trophy', 40)}</div>
+        <h3 id="shT" style="margin:16px 0 4px;font-size:22px;font-weight:600">${c.fim ? 'Meta alcançada!' : 'Marco de ' + FormatUtils.formatNumber(m, m % 1 ? 1 : 0) + ' kg!'}</h3>
+        <p class="note" style="font-size:15px;margin:0 0 6px">Você já perdeu <b class="num">${FormatUtils.formatNumber(c.perdidos, 1)} kg</b> desde o início.</p>
+        <p class="note" style="font-size:14px;margin:0 0 16px">${c.fim ? 'Parabéns pela dedicação. Agora o foco é manter.' : 'Continue assim: o próximo marco está a 5 kg.'}</p>
+      </div>
+      <button type="button" class="btn pri block" id="mkOk">Continuar</button>`);
+    const ok = document.querySelector('#mkOk');
+    if (ok) ok.onclick = () => this._sheet.close();
+    return true;
+  }
+
   renderInicio() {
     const p = this._state.perfil || { nome: '', ini: 80, meta: 75, ritmo: 0.5, agua: 8 };
+    const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
     const energy = this._workout.getDailyEnergyBalance(this._today);
     const m = energy.targetKcal || 2000;
     const c = energy.consumedKcal || 0;
     const e = energy.burnedKcal || 0;
     const left = m + e - c;
+    const set = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
 
-    const helloEl = document.querySelector('#hello');
-    if (helloEl) {
-      const hr = new Date().getHours();
-      const saudacao = hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite';
-      helloEl.textContent = saudacao + (p.nome ? ', ' + p.nome : '');
-    }
-
-    const rLeftEl = document.querySelector('#rLeft');
-    if (rLeftEl) rLeftEl.textContent = FormatUtils.formatNumber(Math.abs(left));
-
-    const rLblEl = document.querySelector('#rLbl');
-    if (rLblEl) rLblEl.textContent = left >= 0 ? 'kcal restantes' : 'kcal acima';
+    const hr = new Date().getHours();
+    set('#hello', (hr < 12 ? 'Bom dia' : hr < 18 ? 'Boa tarde' : 'Boa noite') + (p.nome ? ', ' + p.nome : ''));
+    set('#rLeft', nf(Math.abs(left)));
+    set('#rLbl', left >= 0 ? 'kcal restantes' : 'kcal acima');
 
     const fg = document.querySelector('#ringFg');
     if (fg) {
@@ -468,13 +588,9 @@ export class AppController {
       fg.style.strokeDashoffset = 389.6 * (1 - fr);
       fg.classList.toggle('over', left < 0);
     }
-
-    const sMetaEl = document.querySelector('#sMeta');
-    if (sMetaEl) sMetaEl.textContent = FormatUtils.formatNumber(m) + ' kcal';
-    const sConsEl = document.querySelector('#sCons');
-    if (sConsEl) sConsEl.textContent = FormatUtils.formatNumber(c) + ' kcal';
-    const sExEl = document.querySelector('#sEx');
-    if (sExEl) sExEl.textContent = FormatUtils.formatNumber(e) + ' kcal';
+    set('#sMeta', nf(m) + ' kcal');
+    set('#sCons', nf(c) + ' kcal');
+    set('#sEx', nf(e) + ' kcal');
 
     // Jornada de peso
     const now = this._workout.getCurrentWeight();
@@ -482,38 +598,25 @@ export class AppController {
     const lost = p.ini - now;
     const falta = Math.max(0, now - p.meta);
     const pct = tot > 0 ? Math.max(0, Math.min(100, (lost / tot) * 100)) : 0;
-
     const jNowEl = document.querySelector('#jNow');
-    if (jNowEl) jNowEl.innerHTML = FormatUtils.formatNumber(now, 1) + '<small>kg</small>';
-    const jLeftEl = document.querySelector('#jLeft');
-    if (jLeftEl) jLeftEl.textContent = FormatUtils.formatNumber(falta, 1) + ' kg';
+    if (jNowEl) jNowEl.innerHTML = nf(now, 1) + '<small>kg</small>';
+    set('#jLeft', nf(falta, 1) + ' kg');
     const jBarEl = document.querySelector('#jBar');
-    if (jBarEl) jBarEl.style.width = pct + '%';
-    const jPctEl = document.querySelector('#jPct');
-    if (jPctEl) jPctEl.textContent = FormatUtils.formatNumber(pct) + '%';
-    const jStartEl = document.querySelector('#jStart');
-    if (jStartEl) jStartEl.textContent = 'Início ' + FormatUtils.formatNumber(p.ini, 1) + ' kg';
-    const jGoalEl = document.querySelector('#jGoal');
-    if (jGoalEl) jGoalEl.textContent = 'Meta ' + FormatUtils.formatNumber(p.meta, 1) + ' kg';
-    const jLostEl = document.querySelector('#jLost');
-    if (jLostEl) jLostEl.textContent = (lost >= 0 ? '' : '+') + FormatUtils.formatNumber(Math.abs(lost), 1) + ' kg';
-
-    const metabolic = this._workout.getMetabolicSummary();
-    const jImcEl = document.querySelector('#jImc');
-    if (jImcEl) jImcEl.textContent = metabolic.bmi;
-
-    const jEtaEl = document.querySelector('#jEta');
-    if (jEtaEl) {
-      if (falta <= 0) {
-        jEtaEl.textContent = 'Meta batida!';
-      } else {
-        const dt = new Date();
-        dt.setDate(dt.getDate() + Math.ceil((falta / (p.ritmo || 0.5)) * 7));
-        jEtaEl.textContent = dt.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }).replace('.', '');
-      }
+    if (jBarEl) jBarEl.style.setProperty('--v', pct + '%');
+    set('#jPct', nf(pct) + '%');
+    set('#jStart', 'Início ' + nf(p.ini, 1) + ' kg');
+    set('#jGoal', 'Meta ' + nf(p.meta, 1) + ' kg');
+    set('#jLost', (lost >= 0 ? '' : '+') + nf(Math.abs(lost), 1) + ' kg');
+    set('#jImc', nf(BmrTdeeCalculatorModel.calculateBMI(now, Number(p.alt) || 170), 1));
+    if (falta <= 0) {
+      set('#jEta', 'Meta batida!');
+    } else {
+      const dt = new Date();
+      dt.setDate(dt.getDate() + Math.ceil((falta / (p.ritmo || 0.5)) * 7));
+      set('#jEta', dt.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' }).replace('.', ''));
     }
 
-    // Copos de Água
+    // Copos de água
     const w = (this._state.agua && this._state.agua[this._today]) || 0;
     const n = p.agua || 8;
     const cupsEl = document.querySelector('#cups');
@@ -522,42 +625,27 @@ export class AppController {
         `<button type="button" class="cup${i < w ? ' on' : ''}" data-c="${i}" aria-label="Copo ${i + 1}" aria-pressed="${i < w}"></button>`
       ).join('');
     }
-    const wTxtEl = document.querySelector('#wTxt');
-    if (wTxtEl) wTxtEl.textContent = `${w} de ${n} copos · ${FormatUtils.formatNumber(w * 0.25, 2)} L`;
+    set('#wTxt', `${w} de ${n} copos · ${nf(w * 0.25, 2)} L`);
 
-    // Plano de Hoje
+    // Hoje no plano
     const planoEl = document.querySelector('#hojePlano');
     if (planoEl) {
       const pt = this.planoDia(this._today);
       const okT = this.treinoFeito(this._today);
-      planoEl.innerHTML = `
-        <div class="it" style="display:flex;align-items:center;gap:12px;padding:12px 14px">
-          <span class="stat" style="flex:none"><span class="ic ${pt.t === 'des' ? 't-acc' : 't-fire'}">${this.getIcoSvg(pt.ic, 20)}</span></span>
-          <div class="t" style="flex:1;min-width:0">
-            <b style="display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${FormatUtils.escapeHtml(pt.n)}</b>
-            <small class="num" style="display:block;color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pt.t === 'des' ? 'Recupere: sono e hidratação em dia' : pt.min + ' min · ~' + FormatUtils.formatNumber(pt.kcal) + ' kcal'}</small>
-          </div>
-          ${okT 
-            ? '<span class="badge ok" style="padding:4px 10px;border-radius:8px;font-size:12px;white-space:nowrap;flex:none">Feito<svg class="fi ms-i" width="12" height="12" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true" style="vertical-align:-1px;margin-left:4px"><path d="m421-389-98-98q-9-9-22-9t-23 10q-9 9-9 22t9 22l122 123q9 9 21 9t21-9l239-239q10-10 10-23t-10-23q-10-9-23.5-8.5T635-603L421-389Zm59 309q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z"/></svg></span>' 
-            : pt.t === 'des' 
-              ? '' 
-              : `<button type="button" class="btn pri sm" style="width:auto;flex:none;white-space:nowrap;height:38px;padding:0 16px" data-go="${this.goKey(pt)}">Começar</button>`
-          }
-        </div>
-      `;
+      planoEl.innerHTML = `<div class="it">${this.ico(pt.ic, pt.t === 'des' ? 't-acc' : 't-fire')}<div class="t"><b>${FormatUtils.escapeHtml(pt.n)}</b><small class="num">${pt.t === 'des' ? 'Recupere: sono e água em dia' : pt.min + ' min · ~' + nf(pt.kcal) + ' kcal'}</small></div>${okT ? '<span class="badge ok">Feito</span>' : pt.t === 'des' ? '' : `<button type="button" class="btn pri sm" data-go="${this.goKey(pt)}">Começar</button>`}</div>`;
     }
   }
 
   renderBars() {
     const kBars = document.querySelector('#kBars');
     if (!kBars) return;
+    const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
     const dias = Array.from({ length: 7 }, (_, i) => {
       const x = new Date(this._today + 'T12:00');
       x.setDate(x.getDate() - 6 + i);
       return x.toISOString().slice(0, 10);
     });
-    const energy = this._workout.getDailyEnergyBalance(this._today);
-    const m = energy.targetKcal || 2000;
+    const m = this._workout.getDailyEnergyBalance(this._today).targetKcal || 2000;
     const V = dias.map(d => {
       const e = this._workout.getDailyEnergyBalance(d);
       return { d, c: e.consumedKcal, g: m + e.burnedKcal };
@@ -565,147 +653,117 @@ export class AppController {
     const mx = Math.max(...V.map(v => Math.max(v.c, v.g))) * 1.1 || 1;
     const wd = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
-    kBars.innerHTML = V.map(v => `
-      <div class="bar${v.d === this._today ? ' hoje' : ''}" title="${FormatUtils.formatDateBr(v.d)}: ${FormatUtils.formatNumber(v.c)} kcal">
-        <span class="val num">${v.c ? FormatUtils.formatNumber(v.c / 1000, 1) + 'k' : ''}</span>
-        <div class="col">
-          <div class="fill${!v.c ? ' zero' : v.c > v.g ? ' over' : ''}" style="height:${(v.c / mx) * 100}%"></div>
-        </div>
-        <small>${wd[new Date(v.d + 'T12:00').getDay()]}</small>
-      </div>
-    `).join('');
+    kBars.innerHTML = V.map(v => `<div class="bar${v.d === this._today ? ' hoje' : ''}" title="${FormatUtils.formatDateBr(v.d)}: ${nf(v.c)} de ${nf(v.g)} kcal"><span class="val num">${v.c ? nf(v.c / 1000, 1) + 'k' : ''}</span><div class="col"><div class="fill${!v.c ? ' zero' : v.c > v.g ? ' over' : ''}" style="--h:${(v.c / mx) * 100}%"></div><span class="goal" style="--g:${(v.g / mx) * 100}%"></span></div><small>${wd[new Date(v.d + 'T12:00').getDay()]}</small></div>`).join('');
+
+    const reg = V.filter(v => v.c);
+    const avg = document.querySelector('#kAvg');
+    if (avg) avg.textContent = reg.length ? 'Média ' + nf(reg.reduce((a, v) => a + v.c, 0) / reg.length) + ' kcal' : 'Sem registros';
   }
 
   renderPeso() {
-    // 1. Dados biométricos e cálculo do IMC
+    const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
+    const set = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
     const p = this._state.perfil || {};
     const height = Number(p.alt) || 170;
     const weight = this._workout.getCurrentWeight();
     const bmi = BmrTdeeCalculatorModel.calculateBMI(weight, height);
     const category = BmrTdeeCalculatorModel.classifyBMI(bmi);
 
-    // 2. Faixa ideal OMS (IMC 18.5 a 24.9)
+    // Faixa ideal OMS (IMC 18,5 a 24,9)
     const hM = height / 100;
     const minIdeal = Math.round(18.5 * hM * hM * 10) / 10;
     const maxIdeal = Math.round(24.9 * hM * hM * 10) / 10;
-    let diffText = 'Dentro da faixa ideal';
-    let diffColor = 'var(--ok, #6FCF97)';
-
+    let diffText = 'Dentro da faixa normal';
+    let diffColor = 'var(--ok)';
     if (weight > maxIdeal) {
-      const excess = Math.round((weight - maxIdeal) * 10) / 10;
-      diffText = `+${FormatUtils.formatNumber(excess, 1)} kg para o peso normal`;
-      diffColor = 'var(--warn, #F0B24A)';
+      diffText = `${nf(Math.round((weight - maxIdeal) * 10) / 10, 1)} kg acima do limite da faixa normal`;
+      diffColor = 'var(--warn)';
     } else if (weight < minIdeal) {
-      const lack = Math.round((minIdeal - weight) * 10) / 10;
-      diffText = `−${FormatUtils.formatNumber(lack, 1)} kg para o peso normal`;
-      diffColor = 'var(--warn, #F0B24A)';
+      diffText = `${nf(Math.round((minIdeal - weight) * 10) / 10, 1)} kg abaixo do limite da faixa normal`;
+      diffColor = 'var(--warn)';
     }
 
-    // 3. Atualiza Mostrador Principal de IMC
-    const imcBigVal = document.querySelector('#imcBigVal');
-    if (imcBigVal) imcBigVal.textContent = FormatUtils.formatNumber(bmi, 1);
-
-    const imcCatBadge = document.querySelector('#imcCategoryBadge');
-    if (imcCatBadge) {
-      let catLabel = 'Peso Normal';
-      let badgeCls = 'badge ok';
-      if (category === 'abaixo do peso') {
-        catLabel = 'Abaixo do Peso';
-        badgeCls = 'badge warn';
-      } else if (category === 'sobrepeso') {
-        catLabel = 'Sobrepeso';
-        badgeCls = 'badge warn';
-      } else if (category.includes('obesidade')) {
-        catLabel = category.charAt(0).toUpperCase() + category.slice(1);
-        badgeCls = 'badge dng';
-      }
-      imcCatBadge.className = badgeCls;
-      imcCatBadge.textContent = catLabel;
+    set('#imcBigVal', nf(bmi, 1));
+    const badge = document.querySelector('#imcCategoryBadge');
+    if (badge) {
+      const rotulo = { 'abaixo do peso': ['warn', 'Abaixo do peso'], normal: ['ok', 'Peso normal'], sobrepeso: ['warn', 'Sobrepeso'] }[category]
+        || ['bad', category.charAt(0).toUpperCase() + category.slice(1)];
+      badge.className = 'tag ' + rotulo[0];
+      badge.textContent = rotulo[1];
     }
+    const pin = document.querySelector('#imcIndicator');
+    if (pin) pin.style.left = Math.max(3, Math.min(97, ((bmi - 15) / 25) * 100)) + '%';
+    set('#imcHeightVal', `${nf(height, height % 1 ? 1 : 0)} cm`);
+    set('#imcWeightVal', `${nf(weight, 1)} kg`);
+    set('#imcIdealRange', `${nf(minIdeal, 1)} a ${nf(maxIdeal, 1)} kg`);
+    const dist = document.querySelector('#imcDistanceVal');
+    if (dist) { dist.textContent = diffText; dist.style.color = diffColor; }
 
-    // 4. Marcador da Régua Visual (escala 15 a 40)
-    const indicator = document.querySelector('#imcIndicator');
-    if (indicator) {
-      const pct = Math.max(5, Math.min(95, ((bmi - 15) / (40 - 15)) * 100));
-      indicator.style.left = `${pct}%`;
-    }
-
-    // 5. Parâmetros Corporais
-    const imcHeightVal = document.querySelector('#imcHeightVal');
-    if (imcHeightVal) imcHeightVal.textContent = `${height} cm`;
-
-    const imcWeightVal = document.querySelector('#imcWeightVal');
-    if (imcWeightVal) imcWeightVal.textContent = `${FormatUtils.formatNumber(weight, 1)} kg`;
-
-    const imcIdealRange = document.querySelector('#imcIdealRange');
-    if (imcIdealRange) imcIdealRange.textContent = `${FormatUtils.formatNumber(minIdeal, 1)} a ${FormatUtils.formatNumber(maxIdeal, 1)} kg`;
-
-    const imcDistVal = document.querySelector('#imcDistanceVal');
-    if (imcDistVal) {
-      imcDistVal.textContent = diffText;
-      imcDistVal.style.color = diffColor;
-    }
-
-    // 6. Lista de Registros de Peso
+    // Registros de peso (mais recente primeiro, com a variação sobre o anterior)
     const pList = document.querySelector('#pList');
     if (pList) {
-      const pesos = (this._state.pesos || []).slice().sort((a, b) => b.d.localeCompare(a.d));
-      if (!pesos.length) {
-        pList.innerHTML = '<div class="glass empty" style="padding:14px;text-align:center;color:var(--soft)">Nenhum peso registrado ainda.</div>';
-      } else {
-        pList.innerHTML = pesos.slice(0, 15).map(p => {
-          const itemBmi = BmrTdeeCalculatorModel.calculateBMI(p.kg, height);
-          return `
-            <div class="it" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)">
-              <div style="flex:1;min-width:0">
-                <div style="display:flex;align-items:baseline;gap:8px">
-                  <b>${FormatUtils.formatNumber(p.kg, 1)} kg</b>
-                  <small style="color:var(--accent);font-weight:600">IMC ${FormatUtils.formatNumber(itemBmi, 1)}</small>
-                </div>
-                <div style="font-size:12px;color:var(--soft)">${FormatUtils.formatDateBr(p.d)}</div>
-              </div>
-              <button type="button" class="btn sm dng" data-del="pesos:${p.id}" style="width:auto;flex:none;padding:4px 10px;height:32px">Excluir</button>
-            </div>
-          `;
-        }).join('');
-      }
+      const L = (this._state.pesos || []).slice().sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0));
+      pList.innerHTML = L.length ? L.map((x, i) => {
+        const prev = L[i + 1];
+        const df = prev ? x.kg - prev.kg : 0;
+        return `<div class="it"><div class="t"><b class="num">${nf(x.kg, 1)} kg</b><small>${FormatUtils.formatDateBr(x.d)}</small></div>${prev ? `<span class="v num" style="color:var(${df <= 0 ? '--ok' : '--bad'})">${df > 0 ? '+' : ''}${nf(df, 1)}</span>` : ''}<button type="button" class="del" data-del="pesos:${x.id}" aria-label="Apagar registro de ${nf(x.kg, 1)} kg">${ico('x', 22)}</button></div>`;
+      }).join('') : '<div class="empty">Nenhum peso registrado ainda.</div>';
     }
-  }
-
-  drawWeightChart() {
-    const svg = document.querySelector('#chart');
-    if (!svg) return;
-    const container = document.querySelector('#fig');
-    const W = (container && container.clientWidth) || 300;
-    const H = 160;
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-
-    const pesos = (this._state.pesos || []).slice().sort((a, b) => a.d.localeCompare(b.d));
-    if (pesos.length < 2) {
-      svg.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" fill="currentColor" opacity="0.4" font-size="12">Registre mais pesos para ver o gráfico</text>`;
-      return;
-    }
-
-    const minK = Math.min(...pesos.map(w => w.kg)) - 1;
-    const maxK = Math.max(...pesos.map(w => w.kg)) + 1;
-    const pts = pesos.map((w, i) => {
-      const x = (i / (pesos.length - 1)) * (W - 50) + 25;
-      const y = H - 25 - ((w.kg - minK) / (maxK - minK || 1)) * (H - 50);
-      return [x, y];
-    });
-
-    const dPath = pts.reduce((acc, p, i) => acc + (i === 0 ? `M ${p[0]},${p[1]}` : ` L ${p[0]},${p[1]}`), '');
-    svg.innerHTML = `
-      <path d="${dPath}" fill="none" stroke="var(--accent, #6FCF97)" stroke-width="2.5" stroke-linecap="round"/>
-      ${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="var(--accent, #6FCF97)"/>`).join('')}
-    `;
-  }
-
-  drawEvoChart() {
     this.drawWeightChart();
   }
 
+  drawWeightChart() {
+    const s = document.querySelector('#chart');
+    if (!s) return;
+    const W = s.clientWidth;
+    const H = s.clientHeight;
+    if (!W) return;
+    const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
+    const range = Number((document.querySelector('#range') || {}).value) || 0;
+    let P = (this._state.pesos || []).slice().sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+    if (range) {
+      const c = new Date();
+      c.setDate(c.getDate() - range);
+      const ci = new Date(c.getTime() - c.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      P = P.filter(x => x.d >= ci);
+    }
+    const meta = Number((this._state.perfil || {}).meta) || 0;
+    if (!P.length) {
+      s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Sem registros no período</text>`;
+      return;
+    }
+    const ks = P.map(x => x.kg).concat(meta || []);
+    const lo = Math.floor(Math.min(...ks) - 2);
+    const hi = Math.ceil(Math.max(...ks) + 2);
+    const t0 = new Date(P[0].d).getTime();
+    const t1 = Math.max(t0 + 864e5, new Date(P[P.length - 1].d).getTime());
+    const L = 34, R = 12, T = 10, B = 24;
+    const X = d => L + (new Date(d).getTime() - t0) / (t1 - t0) * (W - L - R);
+    const Y = k => T + (hi - k) / (hi - lo) * (H - T - B);
+    const pts = P.map(x => [P.length === 1 ? W / 2 : X(x.d), Y(x.kg)]);
+    const line = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+    const area = line + ` L${pts[pts.length - 1][0]} ${H - B} L${pts[0][0]} ${H - B} Z`;
+    const ticks = [lo, Math.round((lo + hi) / 2), hi];
+    s.innerHTML = `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3BA0EA" stop-opacity=".35"/><stop offset="1" stop-color="#3BA0EA" stop-opacity="0"/></linearGradient></defs>
+      ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`).join('')}
+      ${meta ? `<line x1="${L}" x2="${W - R}" y1="${Y(meta)}" y2="${Y(meta)}" stroke="var(--ok)" stroke-dasharray="5 5"/><text x="${W - R}" y="${Y(meta) - 6}" text-anchor="end" style="fill:var(--ok)">meta ${nf(meta, 1)}</text>` : ''}
+      <path d="${area}" fill="url(#ga)"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+      ${W > 380 ? pts.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="var(--accent)"/>`).join('') : `<circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="4" fill="var(--accent)"/>`}
+      <text x="${L}" y="${H - 6}">${FormatUtils.formatDateBr(P[0].d).slice(0, 5)}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${FormatUtils.formatDateBr(P[P.length - 1].d).slice(0, 5)}</text>`;
+  }
+
+  /** Alterna os painéis da aba Saúde (Peso | IMC). */
+  showSaude(sub) {
+    const peso = document.querySelector('#hPeso');
+    const imc = document.querySelector('#hImc');
+    if (peso) peso.hidden = sub !== 'peso';
+    if (imc) imc.hidden = sub !== 'imc';
+    if (sub === 'peso') this.drawWeightChart();
+  }
+
   renderDiario() {
+    const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
+    const esc = s => FormatUtils.escapeHtml(s);
     const dia = this._activeDia;
     const energy = this._workout.getDailyEnergyBalance(dia);
     const m = energy.targetKcal || 2000;
@@ -714,88 +772,105 @@ export class AppController {
     const left = m + e - c;
 
     const dLbl = document.querySelector('#dLbl');
-    if (dLbl) dLbl.textContent = dia === this._today ? 'Hoje' : FormatUtils.formatDateBr(dia);
-    const dMeta = document.querySelector('#dMeta');
-    if (dMeta) dMeta.textContent = FormatUtils.formatNumber(m + e);
-    const dCons = document.querySelector('#dCons');
-    if (dCons) dCons.textContent = FormatUtils.formatNumber(c);
+    if (dLbl) dLbl.textContent = dia === this._today ? 'Hoje' : new Date(dia + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
+    const dNext = document.querySelector('#dNext');
+    if (dNext) dNext.disabled = dia >= this._today;
+    const set = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
+    set('#dMeta', nf(m + e));
+    set('#dCons', nf(c));
+    set('#dLeft', nf(left));
     const dLeft = document.querySelector('#dLeft');
-    if (dLeft) {
-      dLeft.textContent = FormatUtils.formatNumber(left);
-      dLeft.style.color = left < 0 ? 'var(--bad)' : '';
-    }
+    if (dLeft) dLeft.style.color = left < 0 ? 'var(--bad)' : '';
 
+    const MIC = { 'Café da manhã': 'coffee', 'Almoço': 'utensils', Lanche: 'sandwich', Jantar: 'soup' };
     const dMeals = document.querySelector('#dMeals');
-    if (!dMeals) return;
-
-    const categorias = ['Café da manhã', 'Almoço', 'Lanche', 'Jantar'];
-    const alimentosDia = (this._state.comidas || []).filter(x => x.d === dia);
-
-    if (!alimentosDia.length) {
-      dMeals.innerHTML = '<div class="glass empty" style="padding:16px;text-align:center;color:var(--soft)">Nenhum alimento registrado para esta data.</div>';
-      return;
+    if (dMeals) {
+      const comidas = this._state.comidas || [];
+      dMeals.innerHTML = DiaryShortcutsModel.REFEICOES.map(r => {
+        const it = comidas.filter(x => x.d === dia && x.ref === r);
+        const k = DiaryShortcutsModel.sumKcal(it);
+        return `<div class="mb"><div class="mh"><span class="ic t-acc">${ico(MIC[r], 22)}</span><b>${r}</b><span class="k num">${k ? nf(k) + ' kcal' : ''}</span>${it.length ? `<button type="button" class="del" data-fav="${r}" aria-label="Salvar ${r} como favorita" title="Salvar como favorita">${ico('star', 22)}</button>` : ''}</div>${it.length ? it.map(x => `<div class="mi"><span class="t">${esc(x.nome || x.desc || '')}</span><span class="v num">${nf(x.kcal)}</span><button type="button" class="del" data-del="comidas:${x.id}" aria-label="Apagar ${esc(x.nome || x.desc || '')}">${ico('x', 22)}</button></div>`).join('') : '<div class="m0">Nada registrado</div>'}</div>`;
+      }).join('');
     }
 
-    dMeals.innerHTML = categorias.map(cat => {
-      const itens = alimentosDia.filter(x => x.ref === cat);
-      if (!itens.length) return '';
-      const totalCat = itens.reduce((acc, x) => acc + (x.kcal || 0), 0);
-      return `
-        <div class="mb" style="margin-bottom:12px;background:var(--surface-2, rgba(255,255,255,0.04));border-radius:12px;padding:10px 14px">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-            <b>${cat}</b>
-            <span class="num" style="color:var(--accent)">${FormatUtils.formatNumber(totalCat)} kcal</span>
-          </div>
-          ${itens.map(it => `
-            <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid var(--line);font-size:13px">
-              <span>${FormatUtils.escapeHtml(it.nome || it.desc)}</span>
-              <div style="display:flex;align-items:center;gap:8px">
-                <span class="num">${FormatUtils.formatNumber(it.kcal)} kcal</span>
-                <button type="button" class="btn sm dng" data-del="comidas:${it.id}" style="padding:2px 6px;font-size:11px">×</button>
-              </div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    }).join('');
+    // Atalhos: copiar o dia anterior e lançar uma favorita
+    const atal = document.querySelector('#dAtal');
+    if (!atal) return;
+    const favs = this._state.favs || [];
+    const pd = DiaryShortcutsModel.previousDay(dia);
+    const prev = DiaryShortcutsModel.mealsOn(this._state.comidas, pd);
+    const prevTotal = prev.reduce((t, x) => t + x.kcal, 0);
+    atal.innerHTML = `<div class="tool" style="margin:0"><div class="f"><label for="cpSel">Copiar do dia anterior (${FormatUtils.formatDateBr(pd).slice(0, 5)})</label><select id="cpSel">${prev.length ? `<option value="*">Dia inteiro · ${nf(prevTotal)} kcal</option>${prev.map(x => `<option value="${x.ref}">${x.ref} · ${nf(x.kcal)} kcal</option>`).join('')}` : '<option value="">Nada registrado no dia anterior</option>'}</select></div><button type="button" class="btn sec" id="cpGo" ${prev.length ? '' : 'disabled'}>Copiar</button></div>
+      <div class="tool" style="margin:0"><div class="f"><label for="fvSel">Refeição favorita</label><select id="fvSel">${favs.length ? favs.map(f => `<option value="${esc(f.id)}">${esc(f.nome)} · ${nf(DiaryShortcutsModel.sumKcal(f.it))} kcal</option>`).join('') : '<option value="">Nenhuma favorita ainda</option>'}</select></div><button type="button" class="btn sec" id="fvGo" ${favs.length ? '' : 'disabled'}>Lançar</button></div>
+      ${favs.length ? '' : '<p class="note" style="margin:0">Toque na estrela de uma refeição registrada para salvá-la como favorita.</p>'}`;
+
+    const addEntries = (novos, msg) => {
+      if (!novos.length) return;
+      const ids = novos.map(x => x.id);
+      const r = this.commit(d => { d.comidas = [...(d.comidas || []), ...novos]; });
+      if (!r.ok) return;
+      this.renderAll();
+      this._toast.show(msg, () => {
+        this.commit(d => { d.comidas = (d.comidas || []).filter(x => !ids.includes(x.id)); });
+        this.renderAll();
+      });
+    };
+    const cp = document.querySelector('#cpGo');
+    if (cp) cp.onclick = () => {
+      const v = document.querySelector('#cpSel').value;
+      if (!v) return;
+      addEntries(DiaryShortcutsModel.copyFromPrevious(this._state.comidas, dia, v, FormatUtils.generateUid), (v === '*' ? 'Dia anterior' : v) + ' copiado');
+    };
+    const fv = document.querySelector('#fvGo');
+    if (fv) fv.onclick = () => {
+      const f = favs.find(x => x.id === document.querySelector('#fvSel').value);
+      if (!f) return;
+      addEntries(DiaryShortcutsModel.launchFavorite(f, dia, FormatUtils.generateUid), f.nome + ' lançado em ' + f.ref);
+    };
+  }
+
+  /** Folha "Salvar como favorita" a partir de uma refeição do dia aberto no Diário. */
+  sheetFavNew(ref) {
+    const dia = this._activeDia;
+    const it = (this._state.comidas || []).filter(x => x.d === dia && x.ref === ref);
+    if (!it.length) return;
+    const sug = 'Meu ' + (ref === 'Café da manhã' ? 'café da manhã' : ref.toLowerCase());
+    this._sheet.open(`<h3 id="shT">Salvar como favorita</h3><form class="form" id="frm"><div class="f"><label for="xNome">Nome da refeição favorita</label><input id="xNome" type="text" value="${FormatUtils.escapeHtml(sug)}"></div><div class="glass list">${it.map(x => `<div class="xr"><b style="font-weight:500">${FormatUtils.escapeHtml(x.nome || x.desc || '')}</b><span class="num">${FormatUtils.formatNumber(x.kcal)} kcal</span></div>`).join('')}</div><div class="err" id="xErr" role="alert"></div><button class="btn pri">Salvar favorita</button></form>`);
+    document.querySelector('#frm').onsubmit = e => {
+      e.preventDefault();
+      const fav = DiaryShortcutsModel.buildFavorite(this._state.comidas, dia, ref, document.querySelector('#xNome').value, FormatUtils.generateUid);
+      if (!fav) { document.querySelector('#xErr').textContent = 'Dê um nome.'; return; }
+      if (!this.commit(d => { d.favs = [...(d.favs || []), fav]; }).ok) return;
+      this._sheet.close();
+      this.renderAll();
+      this._toast.show('Favorita salva');
+    };
   }
 
   renderTreino() {
-    const sem = new Date();
-    sem.setDate(sem.getDate() - 6);
-    const isoSem = sem.toISOString().slice(0, 10);
-    const treinosSem = (this._state.treinos || []).filter(t => t.d >= isoSem);
-
-    const tWk = document.querySelector('#tWk');
-    if (tWk) tWk.textContent = treinosSem.length;
-    const tMin = document.querySelector('#tMin');
-    if (tMin) tMin.textContent = FormatUtils.formatNumber(treinosSem.reduce((a, t) => a + (t.min || 0), 0));
-    const tKcal = document.querySelector('#tKcal');
-    if (tKcal) tKcal.textContent = FormatUtils.formatNumber(treinosSem.reduce((a, t) => a + (t.kcal || 0), 0));
+    const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
+    const esc = s => FormatUtils.escapeHtml(s);
+    const c = new Date();
+    c.setDate(c.getDate() - 6);
+    const ci = new Date(c.getTime() - c.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    const wk = (this._state.treinos || []).filter(t => t.d >= ci);
+    const set = (sel, txt) => { const el = document.querySelector(sel); if (el) el.textContent = txt; };
+    set('#tWk', wk.length);
+    set('#tMin', nf(wk.reduce((a, t) => a + (t.min || 0), 0)));
+    set('#tKcal', nf(wk.reduce((a, t) => a + (t.kcal || 0), 0)));
 
     const tList = document.querySelector('#tList');
     if (!tList) return;
-    const todos = (this._state.treinos || []).slice().sort((a, b) => b.d.localeCompare(a.d));
-    if (!todos.length) {
-      tList.innerHTML = '<div class="glass empty" style="padding:14px;text-align:center;color:var(--soft)">Nenhum treino registrado ainda.</div>';
+    const L = (this._state.treinos || []).slice().sort((a, b) => (a.d < b.d ? 1 : -1));
+    if (!L.length) {
+      tList.innerHTML = '<div class="glass empty">Nenhum treino ainda. Uma caminhada de 30 minutos já conta!</div>';
       return;
     }
-
-    tList.innerHTML = todos.slice(0, 15).map(t => `
-      <div class="it" style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)">
-        <div>
-          <b>${FormatUtils.escapeHtml(t.tipo || 'Treino')}</b>
-          <div style="font-size:12px;color:var(--soft)">${FormatUtils.formatDateBr(t.d)} · ${t.min || 0} min</div>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px">
-          <span class="num" style="color:var(--accent)">~${FormatUtils.formatNumber(t.kcal || 0)} kcal</span>
-          <button type="button" class="btn sm dng" data-del="treinos:${t.id}" style="padding:4px 8px">×</button>
-        </div>
-      </div>
-    `).join('');
+    const g = {};
+    L.forEach(t => { (g[t.d] = g[t.d] || []).push(t); });
+    const icoTreino = t => t.ic || (/Ficha|Muscula/.test(t.tipo || '') ? 'dumb' : ((this._state.atividades || []).find(a => a.nome === t.tipo) || { ic: 'run' }).ic);
+    tList.innerHTML = Object.keys(g).map(d => `<div class="grp"><span>${d === this._today ? 'Hoje' : FormatUtils.formatDateBr(d)}</span></div><div class="glass list">${g[d].map(t => `<div class="it">${this.ico(icoTreino(t))}<div class="t"><b>${esc(t.tipo || 'Treino')}</b><small class="num">${t.min || 0} min</small></div><span class="v num">${nf(t.kcal || 0)} kcal</span><button type="button" class="del" data-del="treinos:${t.id}" aria-label="Apagar">${ico('x', 22)}</button></div>`).join('')}</div>`).join('');
   }
-
-  // --- GESTÃO E CÁLCULO DE TREINOS SEMANAIS ---
 
   planoDia(d) {
     const diaSem = new Date(d + 'T12:00').getDay();
@@ -824,241 +899,88 @@ export class AppController {
     return p.t === 'des' ? '' : p.t + ':' + p.id;
   }
 
-  getIcoSvg(ic, size = 18) {
-    // Material Symbols Rounded (Google, Apache-2.0) inline: sem fonte web, funciona offline
-    const bodies = {
-      walk: '<path d="M419-378 345-63q-2 11-10.33 17t-19.19 6Q301-40 291.5-51T285-76l109-550-101 43v103q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.82-8.91-9-8.92-9-22.09v-122q0-9.33 4.88-16.72 4.87-7.39 13.12-11.28l174.29-73.22Q438-710 453.5-711.5T484-710q17 3 29.5 10.87Q526-691.25 534-679l42 66q16 24 35.5 43t42.5 33q17 10 34.5 16t36.5 9q12.11 2.25 20.05 10.87 7.95 8.63 7.95 21.38 0 12.75-8.78 21.25T723-452q-59-7-105.5-35.5T533-568l-38 152 82 74q5 4.55 7.5 10.24T587-320v250q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q527-57.25 527-70v-210l-108-98Zm121.08-376q-30.08 0-51.58-21.42t-21.5-51.5q0-30.08 21.42-51.58t51.5-21.5q30.08 0 51.58 21.42t21.5 51.5q0 30.08-21.42 51.58t-51.5 21.5Z"/>',
-      hike: '<path d="M420-379 351-65q-2 11-11 18t-20 7q-15 0-24.5-11.5T289-77l114-583q5-24 23-37t38-13q20 0 37.5 9t28.5 26l39 64q19 32 52.5 57t78.5 39v-55q0-8 6-14t14-6q8 0 14 6t6 14v510q0 8-6 14t-14 6q-8 0-14-6t-6-14v-394q-51-11-96-39t-80-69l-29 145 76 72q5 5 7 10.5t2 11.5v253q0 13-8.5 21.5T550-40q-13 0-21.5-8.5T520-70v-214l-100-95Zm-150-69-46-9q-12-2-18.5-12.5T201-492l30-157q5-29 31-44.5t57-9.5q12 2 19 13t5 23l-38 195q-2 12-12.5 19t-22.5 5Zm260-306q-30 0-51.5-21.5T457-827q0-30 21.5-51.5T530-900q30 0 51.5 21.5T603-827q0 30-21.5 51.5T530-754Z"/>',
-      run: '<path d="M535-70v-209l-108-99-36 159q-2.97 12.12-12.98 18.56Q368-194 356-196l-208-43q-11-2-18-12t-5-22q2-12 12.5-18t21.5-4l171 34 73-369-100 47v104q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-125q0-9.33 4.88-16.72 4.87-7.39 13.12-11.28l146-61q32-14 45.5-17.5t27.1-3.5q20.4 0 35.9 8.5T542-680l42 67q23 37 60 65.5t86 36.5q12.75 2.16 21.38 10.82 8.62 8.66 8.62 20.92 0 12.26-8.55 21.26-8.55 9-20.45 7-57-6-102.5-36.5T543-573l-39 158 81 75q5 4.55 7.5 10.24T595-318v248q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q535-57.25 535-70Zm5.08-684q-30.08 0-51.58-21.42t-21.5-51.5q0-30.08 21.42-51.58t51.5-21.5q30.08 0 51.58 21.42t21.5 51.5q0 30.08-21.42 51.58t-51.5 21.5Z"/>',
-      bike: '<path d="M194.95-80Q114-80 57-137.05q-57-57.06-57-138Q0-356 57.05-413q57.06-57 138-57Q276-470 333-412.95q57 57.06 57 138Q390-194 332.95-137q-57.06 57-138 57Zm.05-60q57 0 96-39t39-96q0-57-39-96t-96-39q-57 0-96 39t-39 96q0 57 39 96t96 39Zm338-520L422-548l72 78q8 8.46 12 19.23t4 21.77v193q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-170L315-525q-11-9-16-21.84-5-12.83-5-27 0-14.16 5.5-26.16t15.5-22l119-119q11-11 24.59-16t28.5-5q14.91 0 28.41 5t24.5 16l78 78q26 26 58.5 43t68.5 22q12 2 19.5 12t5.5 22q-2 12-12 19.5t-22 5.5q-46-6-88-27t-75-54l-40-40Zm86.08-94q-30.08 0-51.58-21.42t-21.5-51.5q0-30.08 21.42-51.58t51.5-21.5q30.08 0 51.58 21.42t21.5 51.5q0 30.08-21.42 51.58t-51.5 21.5ZM764.95-80Q684-80 627-137.05q-57-57.06-57-138Q570-356 627.05-413q57.06-57 138-57Q846-470 903-412.95q57 57.06 57 138Q960-194 902.95-137q-57.06 57-138 57Zm.05-60q57 0 96-39t39-96q0-57-39-96t-96-39q-57 0-96 39t-39 96q0 57 39 96t96 39Z"/>',
-      dumb: '<path d="M268-650 147-529q-9 9-21 9t-21-9q-8-8-8.5-20.5T104-571l36-37-35-35q-9-9-9-21t9-21l64-64-21-21q-9-9-9-21t9-21q8-8 20.5-8.5T190-813l22 21 63-63q9-9 21-9t21 9l35 35 37-36q9-8 21-8t21 9q9 9 9 21t-9 21L310-692l382 382 121-121q9-9 21-9t21 9q8 8 8.5 20.5T856-389l-36 37 35 35q9 9 9 21t-9 21l-65 65 21 21q9 9 9 21t-9 21q-9 9-21 9t-21-9l-21-21-63 63q-9 9-21 9t-21-9l-35-35-37 36q-9 8-21 8t-21-9q-9-9-9-21t9-21l121-121-382-382Z"/>',
-      swim: '<path d="M480-162q-38 0-66.5 21T343-120q-42 0-71-21t-67-21q-28 0-49 12.5T112-128q-11 5-21.5-2.5T80-152q0-14 9-24.5t22-15.5q21-9 40-20t54-11q46 0 75 21.5t67 21.5q38 0 62.5-21.5T480-223q46 0 75 21.5t67 21.5q38 0 63-21.5t71-21.5q35 0 54 11t39 20q13 5 22 15.5t9 24.5q0 14-10.5 21.5T848-128q-23-9-43-21.5T756-162q-38 0-65 21t-69 21q-42 0-73-21t-69-21Zm0-188q-38 0-64.5 21T347-308q-42 0-73-21t-69-21q-29 0-50.5 13T110-315q-11 5-20.5-3T80-338q0-13 9-22.5t21-14.5q21-8 40.5-19.5T205-406q46 0 73 19t65 19q38 0 64.5-19t72.5-19q46 0 73 19t65 19q38 0 65-19t73-19q35 0 54.5 11.5T851-375q12 5 20.5 14.5T880-338q0 12-9 20t-20 3q-23-9-44.5-22T756-350q-38 0-65 21t-69 21q-42 0-73-21t-69-21ZM288-516l135-135-54-54q-27-27-54-39t-64-16q-17-2-28.5-13.5T211-802q0-17 11.5-28t28.5-9q54 5 93 23t76 55l253 253q-11 9-25.5 13t-29.5 4q-38 0-65.5-21T480-533q-45 0-72 21t-65 21q-18 0-32.5-7T288-516Zm380-321q40 0 67.5 27.5T763-742q0 40-27.5 67.5T668-647q-40 0-67.5-27.5T573-742q0-40 27.5-67.5T668-837Z"/>',
-      ball: '<path d="M480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-155.5t86-127Q252-817 325-848.5T480-880q83 0 155.5 31.5t127 86q54.5 54.5 86 127T880-480q0 82-31.5 155t-86 127.5q-54.5 54.5-127 86T480-80Zm205-493 69-24 18-64q-34-53-84-90.5T575-809l-65 43v70l175 123Zm-409 0 174-123v-70l-64-43q-63 20-113 57.5T189-661l22 64 65 24Zm-54 320 60-7 39-65-62-191-71-24-48 39q0 72 16 131.5T222-253Zm258 113q27 0 54.5-5t57.5-13l33-72-32-55H368l-32 55 33 72q26 8 55 13t56 5ZM374-345h208l61-183-163-117-166 117 60 183Zm365 92q49-57 65-116.5T820-501l-48-33-70 18-62 191 38 65 61 7Z"/>',
-      music: '<path d="M393-120q-63 0-106.5-43.5T243-270q0-63 43.5-106.5T393-420q28 0 50.5 8t39.5 22v-420q0-13 8.5-21.5T513-840h174q13 0 21.5 8.5T717-810v75q0 13-8.5 21.5T687-705H543v435q0 63-43.5 106.5T393-120Z"/>',
-      step: '<path d="M407-383h73q12.75 0 21.38-8.63Q510-400.25 510-413v-103h73q12.75 0 21.38-8.63Q613-533.25 613-546v-104h67q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5h-97q-12.75 0-21.37 8.62Q553-692.75 553-680v103h-73q-12.75 0-21.37 8.62Q450-559.75 450-547v103h-73q-12.75 0-21.37 8.62Q347-426.75 347-414v104h-67q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5h97q12.75 0 21.38-8.63Q407-267.25 407-280v-103ZM180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm0-60h600v-600H180v600Zm0-600v600-600Z"/>',
-      bolt: '<path d="m393-165 279-335H492l36-286-253 366h154l-36 255Zm-33-195H217q-17.87 0-26.44-16-8.56-16 2.44-31l338-488q8-11 20-15t24 1q12 5 19 16.17 7 11.17 5 23.83l-39 309h176q19.36 0 27.18 17T759-511L388-66q-8.44 9.9-20.72 12.95Q355-50 344-55.25q-11-5.25-17.5-16.13Q320-82.25 322-95l38-265Zm113-115Z"/>',
-      rest: '<path d="M484-80q-84 0-157.5-32t-128-86.5Q144-253 112-326.5T80-484q0-132 77.5-238T361-868q17-5 31 5t12 27q-7 88 23.5 169.5T521-522q63 63 145 94t170 24q17-2 26.5 13t4.5 32q-40 125-145.5 202T484-80Zm0-60q100 0 182-57t132-145q-90-8-173-41.5T478.5-480Q415-543 382-625.5T341-797q-88 48-144.5 130.5T140-484q0 143.33 100.33 243.67Q340.67-140 484-140Zm-6-340Z"/>',
-      check: '<path d="m421-389-98-98q-9-9-22-9t-23 10q-9 9-9 22t9 22l122 123q9 9 21 9t21-9l239-239q10-10 10-23t-10-23q-10-9-23.5-8.5T635-603L421-389Zm59 309q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-83 31.5-156t86-127Q252-817 325-848.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 82-31.5 155T763-197.5q-54 54.5-127 86T480-80Zm0-60q142 0 241-99.5T820-480q0-142-99-241t-241-99q-141 0-240.5 99T140-480q0 141 99.5 240.5T480-140Zm0-340Z"/>',
-      calendar: '<path d="M180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9.2-22.8 9.2-9.2 22.8-9.2 14.02 0 23.51 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9.2-22.8 9.2-9.2 22.8-9.2 14.03 0 23.51 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Zm0-490h600v-130H180v130Zm0 0v-130 130Zm300 230q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-160 0q-17 0-28.5-11.5T280-440q0-17 11.5-28.5T320-480q17 0 28.5 11.5T360-440q0 17-11.5 28.5T320-400Zm320 0q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-160 0q-17 0-28.5-11.5T280-280q0-17 11.5-28.5T320-320q17 0 28.5 11.5T360-280q0 17-11.5 28.5T320-240Zm320 0q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z"/>',
-    };
-    const body = bodies[ic] || bodies.bolt;
-    return '<svg class="fi ms-i" width="' + size + '" height="' + size + '" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true">' + body + '</svg>';
+  /** Selo quadrado com ícone (Lucide), como nas listas do app original. */
+  ico(k, tone = 't-fire') {
+    return iconBadge(k, tone);
+  }
+
+  getIcoSvg(ic) {
+    return ico(ic, 22);
   }
 
   renderPlano() {
     const tPlano = document.querySelector('#tPlano');
     if (!tPlano) return;
+    const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
+    const esc = s => FormatUtils.escapeHtml(s);
 
     const hoje = new Date(this._today + 'T12:00');
     const seg = new Date(hoje);
     seg.setDate(hoje.getDate() - ((hoje.getDay() + 6) % 7));
-
     const dias = Array.from({ length: 7 }, (_, i) => {
       const x = new Date(seg);
       x.setDate(seg.getDate() + i);
       return x.toISOString().slice(0, 10);
     });
-
     const nome = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
     const P = dias.map(d => this.planoDia(d));
     const pt = this.planoDia(this._today);
     const okT = this.treinoFeito(this._today);
-
     const tTr = P.reduce((a, p) => a + p.kcal, 0);
     const tMin = P.reduce((a, p) => a + (p.min || 0), 0);
-
     const metabolic = this._workout.getMetabolicSummary();
-    const deficitDiario = Math.max(0, metabolic.tdee - metabolic.targetKcal);
-    const dDieta = deficitDiario * 7;
-    const kgEstimado = (dDieta + tTr) / 7700;
+    const dDieta = BmrTdeeCalculatorModel.calculateDailyDeficit(metabolic.weight, metabolic.height, metabolic.age, (this._state.perfil || {}).sexo === 'm', (this._state.perfil || {}).ativ || 1.2, metabolic.targetKcal) * 7;
 
-    tPlano.innerHTML = `
-      <div class="sec-h" style="margin-top:8px">
-        <b>Sua semana de treinos</b>
-        <button class="link" data-act="semana">Editar semana</button>
-      </div>
-
-      <div class="glass" style="margin-bottom:12px">
-        <div class="week">
-          ${dias.map((d, i) => {
-            const p = P[i];
-            const f = this.treinoFeito(d);
-            const isHoje = d === this._today;
-            const cls = `wd${isHoje ? ' hoje' : ''}${p.t === 'des' ? ' des' : ''}${f ? ' ok' : ''}`;
-            const icSvg = f ? this.getIcoSvg('check', 16) : this.getIcoSvg(p.ic, 16);
-            return `
-              <div class="${cls}" title="${FormatUtils.escapeHtml(p.n)}">
-                <span>${nome[new Date(d + 'T12:00').getDay()]}</span>
-                <span class="ic t-fire">${icSvg}</span>
-                <b class="num">${p.kcal ? FormatUtils.formatNumber(p.kcal) : '—'}</b>
-              </div>
-            `;
-          }).join('')}
-        </div>
-
-        <div class="foot">
-          <span class="stat"><span class="ic t-fire">${this.getIcoSvg(pt.ic, 18)}</span></span>
-          <div class="t">
-            <b>Hoje · ${FormatUtils.escapeHtml(pt.n)}</b>
-            <small class="num">${pt.t === 'des' ? 'Recupere: sono e hidratação em dia' : pt.min + ' min · ~' + FormatUtils.formatNumber(pt.kcal) + ' kcal'}</small>
-          </div>
-          ${okT ? '<span class="badge ok" style="padding:4px 8px;border-radius:8px;font-size:12px">Concluído</span>' : pt.t === 'des' ? '' : `<button class="btn pri sm" style="width:auto;padding:0 16px" data-go="${this.goKey(pt)}">Começar</button>`}
-        </div>
-
-        <div class="foot">
-          <span class="stat"><span class="ic t-acc">${this.getIcoSvg('calendar', 18)}</span></span>
-          <div class="t">
-            <b>Total planejado</b>
-            <small class="num">${FormatUtils.formatNumber(tMin)} min de treino na semana</small>
-          </div>
-          <b class="num" style="color:var(--accent)">~${FormatUtils.formatNumber(tTr)} kcal</b>
-        </div>
-      </div>
-
-      <div class="sec-h"><b>Projeção Semanal de Resultados</b></div>
-      <div class="glass pad" style="margin-bottom:12px">
-        <div class="mini" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin:0">
-          <div><small style="color:var(--soft)">Déficit Dieta</small><b class="num" style="display:block;font-size:16px;margin-top:2px">−${FormatUtils.formatNumber(dDieta)} kcal</b></div>
-          <div><small style="color:var(--soft)">Gasto Treinos</small><b class="num" style="display:block;font-size:16px;margin-top:2px">−${FormatUtils.formatNumber(tTr)} kcal</b></div>
-          <div><small style="color:var(--soft)">Perda Estimada</small><b class="num" style="display:block;font-size:16px;margin-top:2px;color:var(--accent)">~${FormatUtils.formatNumber(kgEstimado, 2)} kg</b></div>
-        </div>
-        <p class="note" style="margin:10px 2px 0">
-          Estimativa baseada em 7.700 kcal ≈ 1 kg de gordura corporal. O déficit da dieta isolado projeta ~${FormatUtils.formatNumber(dDieta / 7700, 2)} kg/semana.
-        </p>
-      </div>
-    `;
+    tPlano.innerHTML = `<div class="sec-h" style="margin-top:8px"><b>Sua semana</b><button type="button" class="link" data-act="semana">Editar semana</button></div>
+  <div class="glass"><div class="week">${dias.map((d, i) => {
+    const p = P[i];
+    const f = this.treinoFeito(d);
+    return `<div class="wd${d === this._today ? ' hoje' : ''}${p.t === 'des' ? ' des' : ''}${f ? ' ok' : ''}" title="${esc(p.n)}"><span>${nome[new Date(d + 'T12:00').getDay()]}</span><span class="ic t-fire">${this.getIcoSvg(f ? 'check' : p.ic)}</span><b class="num">${p.kcal ? nf(p.kcal) : '—'}</b></div>`;
+  }).join('')}</div>
+    <div class="foot">${this.ico(pt.ic, pt.t === 'des' ? 't-acc' : 't-fire')}<div class="t"><b>Hoje · ${esc(pt.n)}</b><small class="num">${pt.t === 'des' ? 'Recupere: sono e água em dia' : pt.min + ' min · ~' + nf(pt.kcal) + ' kcal'}</small></div>${okT ? '<span class="badge ok">Feito</span>' : pt.t === 'des' ? '' : `<button type="button" class="btn pri sm" style="width:auto;padding:0 16px" data-go="${this.goKey(pt)}">Começar</button>`}</div>
+    <div class="foot">${this.ico('calendar', 't-acc')}<div class="t"><b>Total da semana</b><small class="num">${nf(tMin)} min de treino</small></div><b class="num">~${nf(tTr)} kcal</b></div></div>
+  <div class="sec-h"><b>Projeção semanal</b></div>
+  <div class="glass pad"><div class="mini" style="margin-top:0"><div><small>Dieta</small><b class="num">−${nf(dDieta)}</b></div><div><small>Treinos</small><b class="num">−${nf(tTr)}</b></div><div><small>Perda</small><b class="num">~${nf((dDieta + tTr) / 7700, 2)} kg</b></div></div>
+  <p class="note" style="margin:10px 2px 0">Em kcal por semana; 7.700 kcal ≈ 1 kg de gordura. Só com a dieta: ~${nf(dDieta / 7700, 2)} kg. Vale se você não comer de volta o gasto dos treinos.</p></div>`;
   }
 
   renderFichas() {
     const tFichas = document.querySelector('#tFichas');
     if (!tFichas) return;
-
+    const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
+    const esc = s => FormatUtils.escapeHtml(s);
     const fichas = Object.entries(this._state.fichas || {});
-    if (!fichas.length) {
-      tFichas.innerHTML = `
-        <div class="sec-h" style="margin-top:8px">
-          <b>0 fichas</b>
-          <button class="link" data-act="novaficha">+ Criar ficha</button>
-        </div>
-        <div class="glass empty" style="padding:16px;text-align:center;color:var(--soft)">
-          Nenhuma ficha de musculação cadastrada ainda. Toque em "+ Criar ficha" para montar seu treino.
-        </div>
-      `;
-      return;
-    }
+    const cargas = this._state.cargas || {};
 
-    tFichas.innerHTML = `
-      <div class="sec-h" style="margin-top:8px">
-        <b>${fichas.length} fichas cadastradas</b>
-        <button class="link" data-act="novaficha">+ Nova ficha</button>
-      </div>
-
-      ${fichas.map(([k, F]) => {
-        const kcalEst = this.kcalDe(F.met, F.min);
-        return `
-          <details class="glass acc" style="margin-bottom:10px">
-            <summary style="display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer">
-              <span class="stat"><span class="ic t-fire">${this.getIcoSvg('dumb', 18)}</span></span>
-              <div class="t" style="flex:1">
-                <b>${FormatUtils.escapeHtml(F.nome)}</b>
-                <small class="num" style="color:var(--soft);display:block;font-size:12px">
-                  ${F.ex.length} exercícios · ${F.min} min · ~${FormatUtils.formatNumber(kcalEst)} kcal
-                </small>
-              </div>
-              <svg class="fi ms-i chev" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-356q-6 0-11-2t-10-7L261-563q-9-9-8.5-21.5T262-606q9-9 21.5-9t21.5 9l175 176 176-176q9-9 21-8.5t21 9.5q9 9 9 21.5t-9 21.5L501-365q-5 5-10 7t-11 2Z"/></svg>
-            </summary>
-            <div class="bd" style="padding:10px 14px 14px;border-top:1px solid var(--line)">
-              ${F.ex.map(e => `
-                <div class="xr" style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px">
-                  <div>
-                    <b>${FormatUtils.escapeHtml(e.n)}</b>
-                    ${this._state.cargas && this._state.cargas[e.n] ? `<div style="color:var(--accent);font-size:11px">Última carga: ${FormatUtils.formatNumber(this._state.cargas[e.n], 1)} kg</div>` : ''}
-                  </div>
-                  <span class="num" style="color:var(--soft)">${FormatUtils.escapeHtml(e.sr)}</span>
-                </div>
-              `).join('')}
-              <div style="display:flex;gap:10px;margin-top:12px">
-                <button class="btn pri sm flex1" data-go="f:${k}">Começar treino</button>
-                <button class="btn sec sm" data-edf="${k}">Editar ficha</button>
-              </div>
-            </div>
-          </details>
-        `;
-      }).join('')}
-      <p class="note" style="margin-top:8px">
-        Ao realizar cada série, anote a carga levantada. O app salva automaticamente seu histórico e calcula recordes.
-      </p>
-    `;
+    tFichas.innerHTML = `<div class="sec-h" style="margin-top:8px"><b>${fichas.length} fichas</b><a class="link" href="#cadastros" data-cad="fic">Gerenciar</a></div>
+  ${fichas.map(([k, F]) => `<details class="glass acc"><summary>${this.ico('dumb')}<div class="t"><b>${esc(F.nome)}</b><small class="num">${F.ex.length} exercícios · ${F.min} min · ~${nf(this.kcalDe(F.met, F.min))} kcal</small></div>${ico('chevron-down', 22, 'chev')}</summary>
+    <div class="bd">${F.ex.map(e => `<div class="xr"><b style="font-weight:500">${esc(e.n)}</b><span class="num">${esc(e.sr)}</span>${cargas[e.n] ? `<small class="num">Última carga: ${nf(cargas[e.n], 1)} kg</small>` : ''}</div>`).join('')}
+    <div style="padding:10px 14px 0"><button type="button" class="btn pri sm" data-go="f:${k}">Começar treino</button></div></div></details>`).join('') || '<div class="glass empty">Nenhuma ficha. Crie a sua em Cadastros, na aba Fichas.</div>'}
+  <p class="note">Carga: termine cada série com 2 repetições de folga e aumente quando ficar fácil. Descanse 60–90 s entre séries.</p>`;
   }
 
   renderTreinoEvo() {
     const tEvo = document.querySelector('#tEvo');
     if (!tEvo) return;
-
+    const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
+    const esc = s => FormatUtils.escapeHtml(s);
     const hcarga = this._state.hcarga || {};
     const nomes = Object.keys(hcarga).filter(n => hcarga[n] && hcarga[n].length).sort((a, b) => a.localeCompare(b, 'pt'));
-
-    if (!this._evoEx || !nomes.includes(this._evoEx)) {
-      this._evoEx = nomes[0] || '';
-    }
-
+    if (!this._evoEx || !nomes.includes(this._evoEx)) this._evoEx = nomes[0] || '';
     const H = this._evoEx ? (hcarga[this._evoEx] || []) : [];
     const ini = H[0];
     const ult = H[H.length - 1];
     const gan = ini && ult ? ult.kg - ini.kg : 0;
 
-    tEvo.innerHTML = `
-      <div class="f" style="margin-top:12px">
-        <label for="evSel">Exercício para evolução</label>
-        <select id="evSel">
-          ${nomes.length ? nomes.map(n => `<option value="${FormatUtils.escapeHtml(n)}"${n === this._evoEx ? ' selected' : ''}>${FormatUtils.escapeHtml(n)}</option>`).join('') : '<option value="">Nenhuma carga registrada ainda</option>'}
-        </select>
-      </div>
-
-      ${H.length ? `
-        <div class="glass pad" style="margin-top:12px">
-          <div class="mini" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin:0 0 14px">
-            <div><small style="color:var(--soft)">Inicial</small><b class="num" style="display:block;font-size:16px">${FormatUtils.formatNumber(ini.kg, 1)} kg</b></div>
-            <div><small style="color:var(--soft)">Atual</small><b class="num" style="display:block;font-size:16px">${FormatUtils.formatNumber(ult.kg, 1)} kg</b></div>
-            <div><small style="color:var(--soft)">Evolução</small><b class="num" style="display:block;font-size:16px;color:var(${gan >= 0 ? '--ok' : '--bad'})">${gan >= 0 ? '+' : ''}${FormatUtils.formatNumber(gan, 1)} kg</b></div>
-          </div>
-          <div class="evo" style="height:190px;position:relative"><svg id="evoSvg" style="width:100%;height:100%"></svg></div>
-        </div>
-
-        <div class="sec-h"><b>Histórico de Cargas</b><span style="color:var(--soft);font-size:13px">${H.length} registros</span></div>
-        <div class="glass list">
-          ${[...H].reverse().slice(0, 8).map((h, i, a) => {
-            const p = a[i + 1];
-            const df = p ? h.kg - p.kg : 0;
-            return `
-              <div class="it" style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)">
-                <div class="t">
-                  <b class="num">${FormatUtils.formatNumber(h.kg, 1)} kg ${h.pr ? '<span class="tag ok" style="margin-left:6px;font-size:10px;padding:2px 6px">Recorde</span>' : ''}</b>
-                  <small style="display:block;color:var(--soft);font-size:11px">${FormatUtils.formatDateBr(h.d)}</small>
-                </div>
-                ${p && df ? `<span class="num" style="color:var(${df > 0 ? '--ok' : '--bad'})">${df > 0 ? '+' : ''}${FormatUtils.formatNumber(df, 1)} kg</span>` : ''}
-              </div>
-            `;
-          }).join('')}
-        </div>
-      ` : `
-        <div class="glass empty" style="margin-top:12px;padding:16px;text-align:center;color:var(--soft)">
-          Ao concluir um treino de ficha, anote a carga de cada exercício. Sua progressão de força aparecerá aqui em gráficos e marcos.
-        </div>
-      `}
-    `;
+    tEvo.innerHTML = `<div class="f" style="margin-top:12px"><label for="evSel">Exercício</label><select id="evSel">${nomes.length ? nomes.map(n => `<option${n === this._evoEx ? ' selected' : ''}>${esc(n)}</option>`).join('') : '<option value="">Nenhuma carga registrada ainda</option>'}</select></div>
+  ${H.length ? `<div class="glass pad" style="margin-top:12px"><div class="mini" style="margin:0 0 14px"><div><small>Inicial</small><b class="num">${nf(ini.kg, 1)} kg</b></div><div><small>Atual</small><b class="num">${nf(ult.kg, 1)} kg</b></div><div><small>Evolução</small><b class="num" style="color:var(${gan >= 0 ? '--ok' : '--bad'})">${gan >= 0 ? '+' : ''}${nf(gan, 1)} kg</b></div></div><div class="evo"><svg id="evoSvg"></svg></div></div>
+  <div class="sec-h"><b>Registros</b><span style="color:var(--soft);font-size:13px">${H.length} treinos</span></div>
+  <div class="glass list">${[...H].reverse().slice(0, 8).map((h, i, a) => { const p = a[i + 1]; const df = p ? h.kg - p.kg : 0; return `<div class="it"><div class="t"><b class="num">${nf(h.kg, 1)} kg${h.pr ? ' <span class="tag ok" style="margin-left:6px">Recorde</span>' : ''}</b><small>${FormatUtils.formatDateBr(h.d)}</small></div>${p && df ? `<span class="v num" style="color:var(${df > 0 ? '--ok' : '--bad'})">${df > 0 ? '+' : ''}${nf(df, 1)}</span>` : ''}</div>`; }).join('')}</div>`
+    : '<div class="glass empty" style="margin-top:12px">Ao concluir um treino da ficha, anote a carga de cada exercício. A evolução aparece aqui.</div>'}`;
 
     const evSel = document.querySelector('#evSel');
-    if (evSel) {
-      evSel.onchange = () => {
-        this._evoEx = evSel.value;
-        this.renderTreinoEvo();
-      };
-    }
-
-    if (H.length) {
-      setTimeout(() => this.drawEvo(), 50);
-    }
+    if (evSel) evSel.onchange = () => { this._evoEx = evSel.value; this.renderTreinoEvo(); };
+    if (H.length) setTimeout(() => this.drawEvo(), 50);
   }
 
   drawEvo() {
@@ -1101,108 +1023,55 @@ export class AppController {
   renderMapa() {
     const tMapa = document.querySelector('#tMapa');
     if (!tMapa) return;
-
-    const side = this._mapV === 'back' ? 'posterior' : 'anterior';
-    const muscles = MUSCLE_CATALOG.filter(m => m.v === side);
-    const sel = MUSCLE_CATALOG.find(m => m.id === this._mapSel && m.v === side);
+    const esc = s => FormatUtils.escapeHtml(s);
+    const B = BODY[this._mapV] || BODY.front;
+    const sel = B.m.find(m => m.id === this._mapSel);
     if (!sel) this._mapSel = '';
+    const st = this._state;
+    const exBy = n => (st.exercicios || []).find(x => x.nome === n);
+    const fg = new Set(this._mapF && st.fichas && st.fichas[this._mapF] ? st.fichas[this._mapF].ex.map(e => (exBy(e.n) || {}).g).filter(Boolean) : []);
+    const W = 361.156;
+    const H = 541.867;
+    let pill = '';
+    if (sel) {
+      const tw = sel.pt.length * 7.4 + 22;
+      const x = Math.min(W - tw / 2 - 4, Math.max(tw / 2 + 4, sel.a[0]));
+      const y = sel.a[1] - 30;
+      pill = `<g class="pill"><rect x="${x - tw / 2}" y="${y - 13}" width="${tw}" height="24" rx="12"/><text x="${x}" y="${y + 4}">${esc(sel.pt)}</text></g>`;
+    }
+    const exs = sel ? (st.exercicios || []).filter(x => x.g === sel.g).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')) : [];
 
-    const fg = new Set(this._mapF && this._state.fichas && this._state.fichas[this._mapF] ? this._state.fichas[this._mapF].ex.map(e => {
-      const x = (this._state.exercicios || []).find(it => it.nome === e.n);
-      return x ? x.g : null;
-    }).filter(Boolean) : []);
-    const marked = muscles.filter(m => fg.has(m.g)).map(m => m.id);
+    // Fotos individuais (data.zip): cartões por músculo da vista atual; selecionar um abre o detalhe com a foto.
+    const side = this._mapV === 'back' ? 'posterior' : 'anterior';
+    const photoSel = MUSCLE_CATALOG.find(m => m.id === this._mapPhoto && m.v === side);
+    if (!photoSel) this._mapPhoto = '';
+    const marked = MUSCLE_CATALOG.filter(m => m.v === side && fg.has(m.g)).map(m => m.id);
 
-    const exs = sel ? (this._state.exercicios || []).filter(x => x.g === sel.g).sort((a, b) => a.nome.localeCompare(b.nome, 'pt')) : [];
+    tMapa.innerHTML = `<div class="two" style="margin-top:12px"><div class="f"><label>Vista</label><div class="segc" data-for="mapVLocal" role="group"><button type="button" data-v="front" aria-pressed="${this._mapV === 'front'}">Frente</button><button type="button" data-v="back" aria-pressed="${this._mapV === 'back'}">Costas</button></div></div>
+  <div class="f"><label for="mF">Destacar ficha</label><select id="mF"><option value="">Nenhuma</option>${Object.entries(st.fichas || {}).map(([k, f]) => `<option value="${k}"${k === this._mapF ? ' selected' : ''}>${esc(f.nome)}</option>`).join('')}</select></div></div>
+  <div class="f" style="margin-top:12px"><label for="mS">Músculo</label><select id="mS"><option value="">Selecione ou toque no desenho…</option>${B.m.map((m, i) => `<option value="${m.id}"${m.id === this._mapSel ? ' selected' : ''}>${i + 1}. ${esc(m.pt)}</option>`).join('')}</select></div>
+  <div class="glass pad" style="margin-top:12px"><div class="body"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mapa muscular, vista ${this._mapV === 'front' ? 'frontal' : 'posterior'}">
+    <image class="lt" href="${B.img.light}" width="${W}" height="${H}"/><image class="dk" href="${B.img.dark}" width="${W}" height="${H}"/>
+    ${B.m.map(m => `<path data-bm="${m.id}" d="${m.d}" transform="translate(${m.t[0]} ${m.t[1]})" class="${m.id === this._mapSel ? 'on' : fg.has(m.g) ? 'fic' : ''}"><title>${esc(m.pt)}</title></path>`).join('')}
+    ${B.m.map((m, i) => `<g class="mk${m.id === this._mapSel ? ' on' : ''}" data-bm="${m.id}"><circle cx="${m.a[0]}" cy="${m.a[1]}" r="10"/><text x="${m.a[0]}" y="${m.a[1] + 4}">${i + 1}</text></g>`).join('')}${pill}
+  </svg></div>
+  ${this._mapF ? `<p class="note" style="text-align:center;margin-top:6px"><span style="color:var(--fire);font-weight:600">Laranja</span>: músculos trabalhados na ${esc(st.fichas[this._mapF].nome)}</p>` : ''}</div>
+  <div class="sec-h"><b>Músculos · ${this._mapV === 'front' ? 'frente' : 'costas'}</b></div>
+  <div class="glass leg">${B.m.map((m, i) => `<div class="${m.id === this._mapSel ? 'on' : ''}"><i>${i + 1}</i><span>${esc(m.pt)}<small>${esc(m.la)}</small></span></div>`).join('')}</div>
+  ${sel ? `<div class="sec-h"><b>Exercícios · ${esc(sel.g)}</b><button type="button" class="link" data-newex="${esc(sel.g)}">+ Cadastrar</button></div><div class="glass list">${exs.length ? exs.map(x => `<div class="it"><div class="t"><b>${esc(x.nome)}</b><small>${esc(x.sr)}</small></div></div>`).join('') : '<div class="empty">Nenhum exercício cadastrado para este grupo.</div>'}</div>` : ''}
+  <div class="sec-h"><b>Fotos dos músculos</b></div>
+  ${photoSel ? `<div class="glass pad mapfig-sel" style="margin-bottom:12px"><div class="dhero dsm s-new">${MuscleFigureRenderer.renderMuscleImage(photoSel, { size: 'detail' })}</div><div><b>${esc(photoSel.n)}</b><small style="display:block;color:var(--soft)">${esc(photoSel.r)}</small><p style="font-size:12px;line-height:1.4;margin:6px 0 0">${esc(photoSel.d || '')}</p></div></div>` : ''}
+  <div class="mlegbox" style="margin-bottom:12px">${MuscleFigureRenderer.renderLegend(MUSCLE_CATALOG, {}, { viewKey: this._mapV, selectedId: this._mapPhoto, markedIds: marked, attr: 'data-mp', showStatus: false })}</div>
+  <p class="note">Toque num músculo do desenho para ver o nome e os exercícios. Ilustração: js-rich-body-highlighter (licença MIT).</p>`;
 
-    tMapa.innerHTML = `
-      <div class="two" style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px">
-        <div class="f">
-          <label>Vista anatômica</label>
-          <div class="segc" data-for="mapVLocal" role="group">
-            <button type="button" data-v="front" class="${this._mapV === 'front' ? 'on' : ''}" aria-pressed="${this._mapV === 'front'}">Frente</button>
-            <button type="button" data-v="back" class="${this._mapV === 'back' ? 'on' : ''}" aria-pressed="${this._mapV === 'back'}">Costas</button>
-          </div>
-        </div>
-        <div class="f">
-          <label for="mF">Destacar ficha</label>
-          <select id="mF">
-            <option value="">Nenhuma</option>
-            ${Object.entries(this._state.fichas || {}).map(([k, f]) => `<option value="${k}"${k === this._mapF ? ' selected' : ''}>${FormatUtils.escapeHtml(f.nome)}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-
-      <div class="f" style="margin-top:12px">
-        <label for="mS">Músculo</label>
-        <select id="mS">
-          <option value="">Selecione na lista abaixo…</option>
-          ${muscles.map((m, i) => `<option value="${m.id}"${m.id === this._mapSel ? ' selected' : ''}>${i + 1}. ${FormatUtils.escapeHtml(m.n)}</option>`).join('')}
-        </select>
-      </div>
-
-      <div class="glass pad mapfig" style="margin-top:12px">
-        <div class="mapfig-body">${MuscleFigureRenderer.renderBodyView(this._mapV)}</div>
-        ${sel ? `
-          <div class="mapfig-sel">
-            <div class="dhero dsm s-new">${MuscleFigureRenderer.renderMuscleImage(sel, { size: 'detail' })}</div>
-            <div>
-              <b>${FormatUtils.escapeHtml(sel.n)}</b>
-              <small style="display:block;color:var(--soft)">${FormatUtils.escapeHtml(sel.r)}</small>
-              <p style="font-size:12px;line-height:1.4;margin:6px 0 0">${FormatUtils.escapeHtml(sel.d || '')}</p>
-            </div>
-          </div>` : '<p class="note" style="text-align:center;margin:8px 0 0">Toque num músculo da lista para ver a foto e os exercícios.</p>'}
-        ${this._mapF ? `<p class="note" style="text-align:center;margin-top:6px"><span style="color:var(--fire);font-weight:600">Faixa laranja</span>: músculos trabalhados na ficha selecionada</p>` : ''}
-      </div>
-
-      <div class="sec-h"><b>Músculos · ${this._mapV === 'front' ? 'Frente' : 'Costas'}</b></div>
-      <div class="mlegbox" style="margin-bottom:12px">
-        ${MuscleFigureRenderer.renderLegend(MUSCLE_CATALOG, {}, { viewKey: this._mapV, selectedId: this._mapSel, markedIds: marked, attr: 'data-m', showStatus: false })}
-      </div>
-
-      ${sel ? `
-        <div class="sec-h">
-          <b>Exercícios para ${FormatUtils.escapeHtml(sel.g)}</b>
-          <button class="link" data-add="treino">+ Cadastrar exercício</button>
-        </div>
-        <div class="glass list" style="margin-bottom:14px">
-          ${exs.length ? exs.map(x => `
-            <div class="it" style="padding:10px 14px;border-bottom:1px solid var(--line)">
-              <b>${FormatUtils.escapeHtml(x.nome)}</b>
-              <small style="display:block;color:var(--soft);font-size:12px">${FormatUtils.escapeHtml(x.sr || '3 × 12')}</small>
-            </div>
-          `).join('') : '<div class="glass empty" style="padding:14px;text-align:center;color:var(--soft)">Nenhum exercício cadastrado para este grupo.</div>'}
-        </div>
-      ` : ''}
-    `;
-
-    // Listeners do Mapa
     const mF = document.querySelector('#mF');
-    if (mF) {
-      mF.onchange = () => {
-        this._mapF = mF.value;
-        this.renderMapa();
-      };
-    }
-
+    if (mF) mF.onchange = () => { this._mapF = mF.value; this.renderMapa(); };
     const mS = document.querySelector('#mS');
-    if (mS) {
-      mS.onchange = () => {
-        this._mapSel = mS.value;
-        this.renderMapa();
-      };
-    }
-
-    const segBtns = tMapa.querySelectorAll('.segc[data-for="mapVLocal"] button');
-    segBtns.forEach(btn => {
-      btn.onclick = () => {
-        this._mapV = btn.dataset.v;
-        this.renderMapa();
-      };
+    if (mS) mS.onchange = () => { this._mapSel = mS.value; this.renderMapa(); };
+    tMapa.querySelectorAll('.segc[data-for="mapVLocal"] button').forEach(btn => {
+      btn.onclick = () => { this._mapV = btn.dataset.v; this._mapSel = ''; this._mapPhoto = ''; this.renderMapa(); };
     });
   }
-
-  // --- MODAIS E EXECUTORES DE TREINO ---
 
   handleStartWorkout(goKey) {
     if (!goKey) return;
@@ -1212,7 +1081,7 @@ export class AppController {
     if (t === 'f') {
       this.sheetFicha(id, min);
     } else {
-      this.showAddWorkoutSheet(id);
+      this.showAddWorkoutSheet(id, min);
     }
   }
 
@@ -1234,176 +1103,129 @@ export class AppController {
       `;
     };
 
-    this._sheet.open(`
-      <h3 id="shT">Planejar Semana de Treinos</h3>
-      <form class="form" id="frmSemana">
-        ${ord.map(g => {
-          const e = sem[g] || { t: 'des' };
-          return `
-            <div class="exr" style="display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;margin-bottom:8px">
-              <div class="f">
-                <label for="sd${g}">${nome[g]}</label>
-                <select id="sd${g}">${optsPlano(e)}</select>
-              </div>
-              <div class="f">
-                <label for="sm${g}">Minutos</label>
-                <input id="sm${g}" type="number" inputmode="numeric" min="5" max="300" value="${e.min || (e.t === 'a' ? 30 : 50)}">
-              </div>
-            </div>
-          `;
-        }).join('')}
-        <button class="btn pri" style="margin-top:14px">Salvar Plano Semanal</button>
-      </form>
-    `);
+    const nfm = (n, d = 0) => FormatUtils.formatNumber(n, d);
+    this._sheet.open(`<h3 id="shT">Plano da semana</h3><form class="form" id="frmSemana">${ord.map(g => {
+      const e = sem[g] || { t: 'des' };
+      return `<div class="exr" style="grid-template-columns:minmax(0,1fr) 84px"><div class="f"><label for="sd${g}">${nome[g]}</label><select id="sd${g}">${optsPlano(e)}</select></div><div class="f"><label for="sm${g}">Min</label><input id="sm${g}" type="number" inputmode="numeric" min="5" max="300" value="${e.min || (e.t === 'a' ? 30 : 50)}"></div><small class="num" id="sk${g}" style="grid-column:1/-1;color:var(--soft);margin:-4px 2px 0"></small></div>`;
+    }).join('')}
+      <div class="glass pad" style="display:flex;justify-content:space-between;align-items:baseline"><span style="color:var(--soft)">Total da semana</span><b class="num" style="font-size:20px" id="sTot">0 kcal</b></div><button class="btn pri">Salvar plano</button></form>`);
 
+    const read = g => {
+      const v = document.querySelector('#sd' + g).value;
+      const min = parseInt(document.querySelector('#sm' + g).value, 10) || 0;
+      if (v === 'des') return { t: 'des' };
+      const [tp, id] = v.split(':');
+      return { t: tp, id, min };
+    };
+    const kc = e => {
+      const fichas = this._state.fichas || {};
+      const ats = this._state.atividades || [];
+      if (e.t === 'f' && fichas[e.id]) return this.kcalDe(fichas[e.id].met, e.min);
+      const a = e.t === 'a' ? ats.find(x => x.id === e.id) : null;
+      return a ? this.kcalDe(a.met, e.min) : 0;
+    };
     const frm = document.querySelector('#frmSemana');
-    if (frm) {
-      frm.onsubmit = e => {
-        e.preventDefault();
-        const novaSem = [0, 1, 2, 3, 4, 5, 6].map(g => {
-          const v = document.querySelector('#sd' + g).value;
-          const min = parseInt(document.querySelector('#sm' + g).value, 10) || 0;
-          if (v === 'des') return { t: 'des' };
-          const [t, id] = v.split(':');
-          return { t, id, min };
-        });
-        this._state.semana = novaSem;
-        this.save();
-        this._sheet.close();
-        this.renderPlano();
-        this._toast.show('Plano da semana atualizado com sucesso.');
-      };
-    }
+    const up = () => {
+      let tot = 0;
+      ord.forEach(g => {
+        const e = read(g);
+        const k = kc(e);
+        tot += k;
+        document.querySelector('#sm' + g).disabled = e.t === 'des';
+        document.querySelector('#sk' + g).textContent = e.t === 'des' ? 'Descanso' : '~' + nfm(k) + ' kcal';
+      });
+      document.querySelector('#sTot').textContent = '~' + nfm(tot) + ' kcal';
+    };
+    frm.oninput = up;
+    frm.onchange = up;
+    up();
+    frm.onsubmit = e => {
+      e.preventDefault();
+      const novaSem = [0, 1, 2, 3, 4, 5, 6].map(read);
+      if (!this.commit(d => { d.semana = novaSem; }).ok) return;
+      this._sheet.close();
+      this.renderAll();
+      this._toast.show('Plano salvo');
+    };
   }
 
   sheetFicha(k, minP) {
     const F = (this._state.fichas || {})[k];
     if (!F) return;
+    const esc = s => FormatUtils.escapeHtml(s);
+    const fmtT = v => Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
+    const rest = this._state.rest || 90;
+    const INT = [[3.5, 'Leve'], [5, 'Moderada'], [6, 'Intensa']];
+    const met = INT.some(x => x[0] === Number(F.met)) ? Number(F.met) : 3.5;
 
-    this._sheet.open(`
-      <h3 id="shT">${FormatUtils.escapeHtml(F.nome)}</h3>
-      
-      <div class="rest glass" id="restBox" style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:12px;margin-bottom:12px">
-        <div style="display:flex;align-items:center;gap:10px">
-          <svg class="fi ms-i" width="20" height="20" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M390-860q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h180q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H390Zm90.18 447q12.82 0 21.32-8.63 8.5-8.62 8.5-21.37v-170q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v170q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63ZM480-81q-74 0-139.5-28.5T226-187q-49-49-77.5-114.5T120-441q0-74 28.5-139.5T226-695q49-49 114.5-77.5T480-801q67 0 126 22.5T711-716l30-30q9-9 21-9t21 9q9 9 9 21t-9 21l-30 30q36 40 61.5 97T840-441q0 74-28.5 139.5T734-187q-49 49-114.5 77.5T480-81Zm0-60q125 0 212.5-87.5T780-441q0-125-87.5-212.5T480-741q-125 0-212.5 87.5T180-441q0 125 87.5 212.5T480-141Zm0-299Z"/></svg>
-          <div>
-            <small style="color:var(--soft);display:block;font-size:11px">Descanso</small>
-            <b class="num" id="rTVal" style="font-size:16px">01:30</b>
-          </div>
-        </div>
-        <select id="rSelTime" style="padding:4px 8px;border-radius:8px">
-          <option value="45">00:45</option>
-          <option value="60">01:00</option>
-          <option value="90" selected>01:30</option>
-          <option value="120">02:00</option>
-          <option value="180">03:00</option>
-        </select>
-        <button type="button" class="btn pri sm" id="rGoTimer" style="width:auto;padding:0 12px">Iniciar</button>
-      </div>
+    this._sheet.open(`<h3 id="shT">${esc(F.nome)}</h3><div class="rest glass" id="restBox">${ico('timer', 22)}<div class="t"><small>Descanso</small><b class="num" id="rTVal">${fmtT(rest)}</b></div><select id="rSelTime" aria-label="Tempo de descanso">${[45, 60, 90, 120, 180].map(v => `<option value="${v}"${v === rest ? ' selected' : ''}>${fmtT(v)}</option>`).join('')}</select><button type="button" class="btn pri sm" id="rGoTimer">Iniciar</button></div><p class="note" style="margin:-4px 2px 10px">Marque o exercício ao terminar cada série; o descanso começa sozinho.</p><div id="xExList">${F.ex.map((e, i) => `<div class="ex"><button type="button" class="ck" data-ck="${i}" aria-pressed="false" aria-label="Concluir ${esc(e.n)}">${ico('check', 22)}</button><div><b>${esc(e.n)}</b><small>${esc(e.sr)}</small></div><input inputmode="decimal" placeholder="kg" aria-label="Carga em kg de ${esc(e.n)}" data-i="${i}" value="${(this._state.cargas && this._state.cargas[e.n]) ?? ''}"></div>`).join('')}</div>
+      <form class="form" id="frmFinishFicha" style="margin-top:14px"><div class="f"><label for="xMinFicha">Duração (min)</label><input id="xMinFicha" type="number" inputmode="numeric" min="1" value="${minP || F.min || 50}"></div><div class="f"><label>Intensidade</label><div class="segc" data-for="xInt" role="group">${INT.map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${v === met}">${l}</button>`).join('')}</div><input type="hidden" id="xInt" value="${met}"></div><div class="glass pad" style="text-align:center"><small style="color:var(--soft)">Gasto estimado</small><div style="font:300 30px var(--font)" class="num" id="xEstFicha">0 kcal</div></div><div class="err" id="xErr" role="alert"></div><button class="btn pri">Concluir treino</button></form>`);
 
-      <div id="xExList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
-        ${F.ex.map((e, i) => `
-          <div class="ex glass" style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px">
-            <button type="button" class="ck" data-ck="${i}" aria-pressed="false" style="width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:none;cursor:pointer;display:grid;place-items:center">
-              ${this.getIcoSvg('check', 16)}
-            </button>
-            <div style="flex:1">
-              <b>${FormatUtils.escapeHtml(e.n)}</b>
-              <small style="display:block;color:var(--soft);font-size:11px">${FormatUtils.escapeHtml(e.sr)}</small>
-            </div>
-            <input type="number" step="0.5" inputmode="decimal" placeholder="kg" style="width:70px;text-align:center" data-i="${i}" value="${(this._state.cargas && this._state.cargas[e.n]) || ''}">
-          </div>
-        `).join('')}
-      </div>
-
-      <form class="form" id="frmFinishFicha">
-        <div class="two" style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-          <div class="f">
-            <label>Duração (minutos)</label>
-            <input id="xMinFicha" type="number" inputmode="numeric" min="5" max="300" value="${minP || F.min || 50}" required>
-          </div>
-          <div class="f">
-            <label>Gasto estimado</label>
-            <div class="num" id="xEstFicha" style="height:44px;display:flex;align-items:center;font-size:16px;color:var(--accent);font-weight:700">~0 kcal</div>
-          </div>
-        </div>
-        <button class="btn pri" style="margin-top:14px">Concluir Treino</button>
-      </form>
-    `);
-
-    // Timer e Cálculos do Treino
+    // Cálculo do gasto pela intensidade escolhida
     const minInput = document.querySelector('#xMinFicha');
     const estEl = document.querySelector('#xEstFicha');
-    const updateEst = () => {
-      const min = parseInt(minInput ? minInput.value : 50, 10) || 50;
-      const k = this.kcalDe(F.met, min);
-      if (estEl) estEl.textContent = `~${FormatUtils.formatNumber(k)} kcal`;
-    };
-    if (minInput) minInput.oninput = updateEst;
+    const intens = () => Number(document.querySelector('#xInt').value) || met;
+    const kcalAtual = () => this.kcalDe(intens(), parseInt(minInput.value, 10) || 0);
+    const updateEst = () => { estEl.textContent = FormatUtils.formatNumber(kcalAtual()) + ' kcal'; };
+    minInput.oninput = updateEst;
+    document.querySelector('#xInt').onchange = updateEst;
     updateEst();
 
-    // Toggle de séries concluídas
-    const ckBtns = document.querySelectorAll('.ck[data-ck]');
-    ckBtns.forEach(btn => {
+    const rSel = document.querySelector('#rSelTime');
+    if (rSel) rSel.onchange = () => {
+      this.commit(d => { d.rest = Number(rSel.value); });
+      if (!this._restInterval) document.querySelector('#rTVal').textContent = fmtT(Number(rSel.value));
+    };
+
+    // Exercício concluído: marca e dispara o descanso
+    document.querySelectorAll('.ck[data-ck]').forEach(btn => {
       btn.onclick = () => {
         const on = btn.getAttribute('aria-pressed') !== 'true';
         btn.setAttribute('aria-pressed', on);
-        btn.style.background = on ? 'var(--accent, #6FCF97)' : 'none';
-        btn.style.color = on ? '#000' : 'inherit';
         if (on) this.startRestTimer();
       };
     });
 
     const rGoBtn = document.querySelector('#rGoTimer');
-    if (rGoBtn) {
-      rGoBtn.onclick = () => {
-        if (this._restInterval) this.stopRestTimer();
-        else this.startRestTimer();
-      };
-    }
+    if (rGoBtn) rGoBtn.onclick = () => { if (this._restInterval) this.stopRestTimer(); else this.startRestTimer(); };
 
     const frm = document.querySelector('#frmFinishFicha');
     if (frm) {
       frm.onsubmit = e => {
         e.preventDefault();
-        const min = parseInt(document.querySelector('#xMinFicha').value, 10) || 50;
-        const estKcal = this.kcalDe(F.met, min);
+        const min = parseInt(document.querySelector('#xMinFicha').value, 10);
+        const loads = [...document.querySelectorAll('#xExList input[data-i]')]
+          .map(inp => ({ index: Number(inp.dataset.i), raw: inp.value }));
+        const doneCount = document.querySelectorAll('#xExList .ck[aria-pressed="true"]').length;
 
-        this._state.cargas = this._state.cargas || {};
-        this._state.hcarga = this._state.hcarga || {};
-        const prs = [];
-
-        document.querySelectorAll('#xExList input[data-i]').forEach(inp => {
-          const val = parseFloat(inp.value.replace(',', '.'));
-          if (val > 0) {
-            const exNome = F.ex[inp.dataset.i].n;
-            const historico = (this._state.hcarga[exNome] || []).filter(h => h.d !== this._today);
-            const recordeAnterior = historico.length ? Math.max(...historico.map(h => h.kg)) : 0;
-            const isPr = historico.length && val > recordeAnterior;
-
-            if (isPr) {
-              prs.push({ nome: exNome, kg: val, diff: val - recordeAnterior });
-            }
-
-            this._state.cargas[exNome] = val;
-            historico.push({ d: this._today, kg: val, pr: isPr ? 1 : 0 });
-            historico.sort((a, b) => a.d.localeCompare(b.d));
-            this._state.hcarga[exNome] = historico;
-          }
-        });
-
-        this.stopRestTimer();
-        this._state.treinos = this._state.treinos || [];
-        this._state.treinos.push({
-          id: FormatUtils.uid(),
-          d: this._today,
-          tipo: `${F.nome}`,
-          ic: 'dumb',
+        // 1) Calcula tudo sem tocar no estado (regra de domínio pura).
+        const res = WorkoutSessionModel.record({
+          ficha: F,
+          loads,
+          doneCount,
           min,
-          kcal: estKcal
+          kcal: kcalAtual(),
+          today: this._today,
+          id: FormatUtils.generateUid(),
+          cargas: this._state.cargas,
+          hcarga: this._state.hcarga
         });
+        if (!res.ok) {
+          this._toast.show(res.error);
+          return;
+        }
 
-        this.save();
+        // 2) Grava de uma vez: se falhar, nada muda em memória nem no aparelho.
+        const saved = this.commit(d => {
+          d.cargas = res.cargas;
+          d.hcarga = res.hcarga;
+          d.treinos = d.treinos || [];
+          d.treinos.push(res.treino);
+        });
+        if (!saved.ok) return; // a folha continua aberta para tentar de novo
+
+        const prs = res.prs;
+        this.stopRestTimer();
         this._sheet.close();
         this.renderAll();
 
@@ -1432,15 +1254,20 @@ export class AppController {
     }
   }
 
+  _fmtRest(v) {
+    return Math.floor(v / 60) + ':' + String(v % 60).padStart(2, '0');
+  }
+
   startRestTimer() {
     const rSel = document.querySelector('#rSelTime');
     const segs = parseInt(rSel ? rSel.value : 90, 10) || 90;
     this._restEnd = Date.now() + segs * 1000;
     const rGo = document.querySelector('#rGoTimer');
     if (rGo) rGo.textContent = 'Parar';
-
+    const box = document.querySelector('#restBox');
+    if (box) { box.classList.add('run'); box.classList.remove('done'); }
     if (this._restInterval) clearInterval(this._restInterval);
-    this._restInterval = setInterval(() => this.tickRestTimer(), 500);
+    this._restInterval = setInterval(() => this.tickRestTimer(), 250);
     this.tickRestTimer();
   }
 
@@ -1451,15 +1278,20 @@ export class AppController {
       return;
     }
     const left = Math.max(0, Math.round((this._restEnd - Date.now()) / 1000));
-    const m = Math.floor(left / 60);
-    const s = left % 60;
-    el.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-
+    el.textContent = this._fmtRest(left);
     if (!left) {
       this.stopRestTimer();
-      WebAudioAdapter.playPinSuccess();
+      const box = document.querySelector('#restBox');
+      if (box) box.classList.add('done');
+      WebAudioAdapter.beep();
       el.textContent = 'Bora!';
-      this._toast.show('Descanso finalizado! Inicie a próxima série.');
+      setTimeout(() => {
+        const b2 = document.querySelector('#restBox');
+        const t2 = document.querySelector('#rTVal');
+        const sel = document.querySelector('#rSelTime');
+        if (b2) b2.classList.remove('done');
+        if (t2 && sel) t2.textContent = this._fmtRest(parseInt(sel.value, 10) || 90);
+      }, 4000);
     }
   }
 
@@ -1470,6 +1302,11 @@ export class AppController {
     }
     const rGo = document.querySelector('#rGoTimer');
     if (rGo) rGo.textContent = 'Iniciar';
+    const box = document.querySelector('#restBox');
+    if (box) box.classList.remove('run');
+    const el = document.querySelector('#rTVal');
+    const sel = document.querySelector('#rSelTime');
+    if (el && sel && el.textContent !== 'Bora!') el.textContent = this._fmtRest(parseInt(sel.value, 10) || 90);
   }
 
   sheetEditFicha(k) {
@@ -1506,7 +1343,7 @@ export class AppController {
             <div class="ex-row glass" style="display:grid;grid-template-columns:minmax(0,1fr) 90px 32px;gap:8px;padding:8px 10px;border-radius:10px;align-items:center">
               <input type="text" class="ex-n" value="${FormatUtils.escapeHtml(e.n)}" placeholder="Nome do exercício" required>
               <input type="text" class="ex-sr" value="${FormatUtils.escapeHtml(e.sr)}" placeholder="3 × 12">
-              <button type="button" class="btn sm dng rm-ex" data-rm="${idx}" style="padding:0;height:32px;width:32px">×</button>
+              <button type="button" class="btn sm dng rm-ex" data-rm="${idx}" aria-label="Remover exercício" style="padding:0;height:32px;width:32px;display:inline-grid;place-items:center">${ico('x', 18)}</button>
             </div>
           `).join('')}
         </div>
@@ -1529,7 +1366,7 @@ export class AppController {
         div.innerHTML = `
           <input type="text" class="ex-n" placeholder="Nome do exercício" required>
           <input type="text" class="ex-sr" value="3 × 12" placeholder="3 × 12">
-          <button type="button" class="btn sm dng rm-ex" style="padding:0;height:32px;width:32px">×</button>
+          <button type="button" class="btn sm dng rm-ex" aria-label="Remover exercício" style="padding:0;height:32px;width:32px;display:inline-grid;place-items:center">${ico('x', 18)}</button>
         `;
         listEl.appendChild(div);
         div.querySelector('.rm-ex').onclick = () => div.remove();
@@ -1571,10 +1408,13 @@ export class AppController {
           return;
         }
 
-        this._state.fichas = this._state.fichas || {};
-        const id = isNew ? FormatUtils.uid() : k;
-        this._state.fichas[id] = { nome, min, met, ex: exs };
-        this.save();
+        const r = this.commit(d => {
+          d.fichas = d.fichas || {};
+          let id = isNew ? FormatUtils.generateUid() : k;
+          while (isNew && d.fichas[id]) id = FormatUtils.generateUid();
+          d.fichas[id] = { nome, min, met, ex: exs };
+        });
+        if (!r.ok) return;
         this._sheet.close();
         this.renderAll();
         this._toast.show('Ficha salva com sucesso.');
@@ -1597,32 +1437,82 @@ export class AppController {
     const ritEl = document.querySelector('#fRit');
     if (ritEl) ritEl.value = p.ritmo || 0.5;
     const atvEl = document.querySelector('#fAtv');
-    if (atvEl) atvEl.value = p.atv || 1.375;
+    if (atvEl) atvEl.value = String(p.ativ || 1.2);
     const aguaEl = document.querySelector('#fAgua');
     if (aguaEl) aguaEl.value = p.agua || 8;
+    const sexoEl = document.querySelector('#fSexo');
+    if (sexoEl) sexoEl.value = p.sexo === 'f' ? 'f' : 'm';
+    const temaEl = document.querySelector('#fTema');
+    if (temaEl) temaEl.value = SettingsModel.normalizeMode(this._state.mode);
+    const homeEl = document.querySelector('#fHome');
+    if (homeEl) homeEl.value = SettingsModel.normalizeHome(this._state.home);
+    this.syncSegments();
+    this.renderBiometrics();
 
-    // Seus Números (Cálculos Mifflin-St Jeor)
+    // Seus números (Mifflin-St Jeor)
     const calcEl = document.querySelector('#calc');
     if (calcEl) {
-      const metabolic = this._workout.getMetabolicSummary();
-      calcEl.innerHTML = `
-        <div class="it" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
-          <span>Taxa Metabólica Basal (TMB):</span>
-          <b>${FormatUtils.formatNumber(metabolic.bmr)} kcal</b>
-        </div>
-        <div class="it" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)">
-          <span>Gasto Diário com Atividade (TDEE):</span>
-          <b>${FormatUtils.formatNumber(metabolic.tdee)} kcal</b>
-        </div>
-        <div class="it" style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);color:var(--accent)">
-          <span>Meta Diária de Calorias:</span>
-          <b>${FormatUtils.formatNumber(metabolic.targetKcal)} kcal</b>
-        </div>
-        <div class="it" style="display:flex;justify-content:space-between;padding:8px 0">
-          <span>Déficit Diário Programado:</span>
-          <b>-${FormatUtils.formatNumber(metabolic.tdee - metabolic.targetKcal)} kcal</b>
-        </div>
-      `;
+      const m = this._workout.getMetabolicSummary();
+      const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
+      const alt = Number(p.alt) || 170;
+      const rows = [
+        ['Idade', m.age + ' anos'],
+        ['Gasto em repouso (TMB)', nf(m.bmr) + ' kcal'],
+        ['Gasto diário estimado', nf(m.tdee) + ' kcal'],
+        ['Meta diária para emagrecer', nf(m.targetKcal) + ' kcal'],
+        ['IMC atual', nf(m.bmi, 1) + ' · ' + m.bmiCategory],
+        ['Peso ideal (IMC 25)', nf(25 * (alt / 100) ** 2, 1) + ' kg']
+      ];
+      calcEl.innerHTML = rows.map(r => `<div class="it"><div class="t"><b>${r[0]}</b></div><span class="v num">${r[1]}</span></div>`).join('');
+    }
+  }
+
+  /** Alinha os botões segmentados (Sexo, Tema...) com o valor do campo oculto. */
+  syncSegments() {
+    document.querySelectorAll('.segc[data-for], .tabs[data-for]').forEach(g => {
+      const hidden = document.getElementById(g.dataset.for);
+      if (!hidden) return;
+      g.querySelectorAll('button[data-v]').forEach(b => {
+        const on = b.dataset.v === hidden.value;
+        b.setAttribute('aria-pressed', on);
+        b.classList.toggle('on', on);
+      });
+    });
+  }
+
+  /** Estado do interruptor de biometria em Configurações. */
+  async renderBiometrics() {
+    const sw = document.querySelector('#fBio');
+    if (!sw) return;
+    const tx = document.querySelector('#bioTx');
+    sw.checked = !!this._state.bio;
+    const available = await BiometricsAdapter.isAvailable();
+    const hasPin = !!this._state.pin;
+    sw.disabled = !this._state.bio && (!available || !hasPin);
+    if (tx) {
+      tx.textContent = !hasPin && !this._state.bio
+        ? 'Crie um PIN para poder usar a biometria'
+        : available || this._state.bio
+        ? 'Digital ou reconhecimento facial do aparelho'
+        : 'Disponível no app instalado, em aparelhos com digital ou reconhecimento facial';
+    }
+  }
+
+  /** Liga/desliga o desbloqueio por biometria (WebAuthn do próprio aparelho; o PIN continua valendo). */
+  async toggleBiometrics(sw) {
+    if (sw.checked) {
+      try {
+        if (!this._state.pin) throw new Error('sem-pin');
+        const credId = await BiometricsAdapter.registerCredential();
+        if (!this.commit(d => { d.bio = credId; }).ok) throw new Error('sem-gravacao');
+        this._toast.show('Biometria ativada.');
+      } catch (err) {
+        sw.checked = false;
+        this._toast.show(this._state.pin ? 'Não foi possível ativar a biometria.' : 'Crie um PIN antes de ativar a biometria.');
+      }
+    } else {
+      if (this.commit(d => { delete d.bio; }).ok) this._toast.show('Biometria desativada.');
+      else sw.checked = true;
     }
   }
 
@@ -1648,53 +1538,33 @@ export class AppController {
   }
 
   renderCad() {
-    this.renderCadastrosSubtab('ali');
+    this._cad.render();
   }
 
   renderCadastrosSubtab(tab) {
-    const cBody = document.querySelector('#cBody');
-    if (!cBody) return;
-
-    if (tab === 'ali') {
-      cBody.innerHTML = `
-        <div class="glass pad" style="margin-top:10px">
-          <div class="sec-h" style="margin-top:0"><b>Banco de Alimentos</b></div>
-          <p style="font-size:13px;color:var(--soft)">Itens cadastrados para rápida seleção no diário alimentar.</p>
-          <button type="button" class="btn pri sm" data-add="comida" style="margin-top:8px">+ Novo Alimento</button>
-        </div>
-      `;
-    } else if (tab === 'ex') {
-      cBody.innerHTML = `
-        <div class="glass pad" style="margin-top:10px">
-          <div class="sec-h" style="margin-top:0"><b>Exercícios e Atividades</b></div>
-          <p style="font-size:13px;color:var(--soft)">Modalidades e fichas de treinamento.</p>
-          <button type="button" class="btn pri sm" data-add="treino" style="margin-top:8px">+ Novo Treino</button>
-        </div>
-      `;
-    } else {
-      cBody.innerHTML = `
-        <div class="glass pad" style="margin-top:10px">
-          <p style="font-size:13px;color:var(--soft)">Listagem pronta para consulta.</p>
-        </div>
-      `;
-    }
+    this._cad.setKind(tab);
   }
 
-
-
-  setThemeMode(mode) {
-    this._state.mode = mode;
-    this.save();
+  /** Aplica o tema na tela. "auto" segue o sistema (prefers-color-scheme). Não grava. */
+  applyTheme(mode) {
+    const prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const resolved = SettingsModel.resolveTheme(mode, prefersDark);
     const root = document.documentElement;
-    if (mode === 'dark') {
-      root.classList.add('dark');
-      root.dataset.mode = 'dark';
-    } else if (mode === 'light') {
-      root.classList.remove('dark');
-      root.dataset.mode = 'light';
-    } else {
-      root.dataset.mode = 'auto';
-    }
+    root.dataset.mode = resolved;
+    root.classList.toggle('dark', resolved === 'dark');
+    const meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.content = resolved === 'dark' ? '#0B1B33' : '#DCEBFA';
+  }
+
+  /** Escolha do usuário em Configurações: grava e aplica. */
+  setThemeMode(mode) {
+    const m = SettingsModel.normalizeMode(mode);
+    if (this.commit(d => { d.mode = m; }).ok) this.applyTheme(m);
+  }
+
+  setHomeView(view) {
+    const h = SettingsModel.normalizeHome(view);
+    this.commit(d => { d.home = h; });
   }
 
   // --- MODAIS DE INSERÇÃO ---
@@ -1703,15 +1573,16 @@ export class AppController {
     const cur = this._workout.getCurrentWeight();
     this._sheet.open(`
       <h3 id="shT">Registrar Peso</h3>
-      <form class="form" id="frmWeight">
+      <form class="form" id="frmWeight" novalidate>
         <div class="f">
-          <label>Peso (kg)</label>
-          <input type="number" step="0.1" id="inKg" value="${cur}" required inputmode="decimal">
+          <label for="inKg">Peso (kg)</label>
+          <input type="number" step="0.1" id="inKg" value="${FormatUtils.escapeHtml(cur)}" required inputmode="decimal">
         </div>
         <div class="f">
-          <label>Data</label>
+          <label for="inD">Data</label>
           <input type="date" id="inD" value="${this._today}" max="${this._today}" required>
         </div>
+        <div class="err" id="xErr" role="alert"></div>
         <button class="btn pri" style="margin-top:12px">Salvar Peso</button>
       </form>
     `);
@@ -1720,12 +1591,21 @@ export class AppController {
     if (frm) {
       frm.onsubmit = e => {
         e.preventDefault();
-        const kg = Number(document.querySelector('#inKg').value);
-        const d = document.querySelector('#inD').value;
-        if (kg > 0) {
-          this._workout.addWeight(kg, d);
+        const errEl = document.querySelector('#xErr');
+        const showErr = msg => { if (errEl) errEl.textContent = msg; };
+        const kgRes = WeightModel.validateKg(document.querySelector('#inKg').value);
+        if (!kgRes.ok) return showErr(kgRes.error);
+        const dRes = WeightModel.validateDate(document.querySelector('#inD').value, this._today);
+        if (!dRes.ok) return showErr(dRes.error);
+
+        // Mesmo dia = substitui o registro anterior (regra do bkp).
+        const r = this.commit(d => {
+          d.pesos = WeightModel.upsert(d.pesos, { id: FormatUtils.generateUid(), d: dRes.d, kg: kgRes.kg });
+        });
+        if (!r.ok) return showErr('Não foi possível salvar o peso.');
+        this.renderAll();
+        if (!this.celebrateMilestones()) {
           this._sheet.close();
-          this.renderAll();
           this._toast.show('Peso registrado com sucesso.');
         }
       };
@@ -1733,102 +1613,11 @@ export class AppController {
   }
 
   showAddFoodSheet(categoriaPadrao) {
-    this._sheet.open(`
-      <h3 id="shT">Registrar Refeição</h3>
-      <form class="form" id="frmFood">
-        <div class="f">
-          <label>Descrição do Alimento</label>
-          <input type="text" id="inFoodN" placeholder="Ex: Arroz, feijão e frango" required>
-        </div>
-        <div class="two">
-          <div class="f">
-            <label>Calorias (kcal)</label>
-            <input type="number" id="inFoodKcal" placeholder="350" required inputmode="numeric">
-          </div>
-          <div class="f">
-            <label>Refeição</label>
-            <select id="inFoodRef">
-              <option value="Café da manhã" ${categoriaPadrao === 'Café da manhã' ? 'selected' : ''}>Café da manhã</option>
-              <option value="Almoço" ${!categoriaPadrao || categoriaPadrao === 'Almoço' ? 'selected' : ''}>Almoço</option>
-              <option value="Lanche" ${categoriaPadrao === 'Lanche' ? 'selected' : ''}>Lanche</option>
-              <option value="Jantar" ${categoriaPadrao === 'Jantar' ? 'selected' : ''}>Jantar</option>
-            </select>
-          </div>
-        </div>
-        <button class="btn pri" style="margin-top:12px">Adicionar ao Diário</button>
-      </form>
-    `);
-
-    const frm = document.querySelector('#frmFood');
-    if (frm) {
-      frm.onsubmit = e => {
-        e.preventDefault();
-        const nome = document.querySelector('#inFoodN').value.trim();
-        const kcal = Number(document.querySelector('#inFoodKcal').value);
-        const ref = document.querySelector('#inFoodRef').value;
-        if (nome && kcal >= 0) {
-          if (!this._state.comidas) this._state.comidas = [];
-          this._state.comidas.push({
-            id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-            d: this._activeDia,
-            nome,
-            kcal,
-            ref
-          });
-          this.save();
-          this._sheet.close();
-          this.renderAll();
-          this._toast.show('Alimento registrado no diário.');
-        }
-      };
-    }
+    this._reg.comida(categoriaPadrao);
   }
 
-  showAddWorkoutSheet() {
-    this._sheet.open(`
-      <h3 id="shT">Registrar Treino</h3>
-      <form class="form" id="frmWorkout">
-        <div class="f">
-          <label>Tipo de Atividade</label>
-          <input type="text" id="inTrTipo" placeholder="Ex: Musculação, Caminhada, Corrida" required>
-        </div>
-        <div class="two">
-          <div class="f">
-            <label>Duração (minutos)</label>
-            <input type="number" id="inTrMin" placeholder="45" required min="1">
-          </div>
-          <div class="f">
-            <label>Calorias Gastas (kcal)</label>
-            <input type="number" id="inTrKcal" placeholder="250" required min="0">
-          </div>
-        </div>
-        <button class="btn pri" style="margin-top:12px">Salvar Treino</button>
-      </form>
-    `);
-
-    const frm = document.querySelector('#frmWorkout');
-    if (frm) {
-      frm.onsubmit = e => {
-        e.preventDefault();
-        const tipo = document.querySelector('#inTrTipo').value.trim();
-        const min = Number(document.querySelector('#inTrMin').value);
-        const kcal = Number(document.querySelector('#inTrKcal').value);
-        if (tipo && min > 0) {
-          if (!this._state.treinos) this._state.treinos = [];
-          this._state.treinos.push({
-            id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-            d: this._today,
-            tipo,
-            min,
-            kcal
-          });
-          this.save();
-          this._sheet.close();
-          this.renderAll();
-          this._toast.show('Treino registrado com sucesso.');
-        }
-      };
-    }
+  showAddWorkoutSheet(id, minP) {
+    this._reg.treino(id, minP);
   }
 
   // --- SEGURANÇA & BLOQUEIO ---
@@ -1840,24 +1629,31 @@ export class AppController {
       lockEl.hidden = false;
       const box = lockEl.querySelector('.lockc');
       if (box) {
+        const unlock = () => {
+          this._unlocked = true;
+          lockEl.hidden = true;
+          PinPad.clearActive();
+          this._toast.show('Acesso liberado.');
+        };
+        // Biometria é só atalho: o PIN continua valendo e é o único caminho se ela falhar.
+        const tryBio = async () => {
+          if (this._state.bio && await BiometricsAdapter.verifyCredential(this._state.bio)) unlock();
+        };
         PinPad.render(box, {
           mode: 'verify',
           title: 'Fit Systekna',
           sub: 'Digite seu PIN para desbloquear.',
           len: this._state.pinLen,
           bio: !!this._state.bio,
+          onBio: tryBio,
           check: async v => {
             const h = await BiometricsAdapter.hashPin(v);
             return h === this._state.pin;
           },
-          onOk: () => {
-            this._unlocked = true;
-            lockEl.hidden = true;
-            PinPad.clearActive();
-            this._toast.show('Acesso liberado.');
-          },
+          onOk: unlock,
           onForgot: () => this.promptRecoverPin()
         });
+        if (this._state.bio) setTimeout(tryBio, 350);
       }
     } else {
       lockEl.hidden = true;
@@ -2057,14 +1853,29 @@ export class AppController {
       btnConfirm.onclick = () => {
         localStorage.removeItem('fit_state_v1');
         localStorage.removeItem('fit-systekna-v1');
+        localStorage.removeItem('fit-systekna-v1.corrompido');
         window.location.reload();
       };
     }
   }
 
+  /**
+   * Cadastro inicial em 5 passos (aparelho novo). Só chega aqui quando OnboardingModel.shouldRun():
+   * sem flag de cadastro E sem nenhum dado do usuário.
+   */
   startOnboarding() {
-    // Se não concluiu onboarding, marca como concluído com perfil padrão
-    this._state.onb = true;
-    this.save();
+    const onb = new OnboardingController({
+      getState: () => this._state,
+      commit: fn => this.commit(fn),
+      today: this._today,
+      toast: this._toast,
+      onShowPolicy: () => this.showPrivacySheet(),
+      onDone: () => {
+        this._unlocked = true; // acabou de criar o PIN: não pede de novo
+        this.renderAll();
+        this.handleRoute();
+      }
+    });
+    onb.start();
   }
 }

@@ -1,12 +1,19 @@
-const VERSAO = 'fit-v1.3.7-20261123';
+const VERSAO = 'fit-v1.5.1-20261202';
 const ARQUIVOS = [
   './',
   './index.html',
   './privacidade.html',
   './manifest.webmanifest',
   './src/Program.js',
+  './src/ui/controllers/CadastrosController.js',
+  './src/ui/controllers/RegistroSheets.js',
+  './src/domain/models/FoodEntryModel.js',
+  './src/ui/assets/BodyMap.js',
+  './src/ui/assets/IconNames.js',
+  './src/domain/models/CadastroListModel.js',
+  './src/domain/models/DiaryShortcutsModel.js',
   './src/ui/styles/styles.css',
-  './src/ui/styles/material-symbols-rounded.woff2',
+  './src/apoio/stk-pkt-financ-icons.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

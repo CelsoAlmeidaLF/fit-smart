@@ -1,6 +1,7 @@
 import { LocalStorageFitSmartAdapter } from './infrastructure/storage/LocalStorageFitSmartAdapter.js';
 import { HealthProfileService } from './application/services/HealthProfileService.js';
 import { WorkoutDietService } from './application/services/WorkoutDietService.js';
+import { StateTransactionService } from './application/services/StateTransactionService.js';
 import { BottomSheet } from './ui/components/BottomSheet.js';
 import { Toast } from './ui/components/Toast.js';
 import { AppController } from './ui/controllers/AppController.js';
@@ -17,6 +18,7 @@ export class Program {
     // 2. Camada de Aplicação (Services)
     this.healthService = new HealthProfileService(this.storageAdapter);
     this.workoutDietService = new WorkoutDietService(this.storageAdapter);
+    this.stateTransaction = new StateTransactionService(this.storageAdapter);
 
     // 3. Componentes de UI Reutilizáveis
     this.bottomSheet = new BottomSheet(
@@ -33,7 +35,8 @@ export class Program {
       healthService: this.healthService,
       workoutDietService: this.workoutDietService,
       bottomSheet: this.bottomSheet,
-      toast: this.toast
+      toast: this.toast,
+      stateTransaction: this.stateTransaction
     });
   }
 

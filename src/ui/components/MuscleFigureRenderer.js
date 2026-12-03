@@ -16,6 +16,12 @@ export class MuscleFigureRenderer {
     return `<img class="mfig mfig-${size}" src="${src}" alt="${FormatUtils.escapeHtml(alt)}" width="600" height="600" loading="lazy" decoding="async">`;
   }
 
+  /** Ícone original do músculo (decorativo: o nome está ao lado) */
+  static renderIcon(muscle) {
+    const src = MuscleRecoveryModel.getRegionalIconPath(muscle);
+    return src ? `<img class="mico" src="${src}" alt="" width="44" height="44" loading="lazy" decoding="async">` : '';
+  }
+
   /** Corpo inteiro: vista anterior ou posterior do data.zip (sem sobreposição de formas) */
   static renderBodyView(viewKey = 'front') {
     const key = MuscleRecoveryModel.BODY_VIEW_IMAGES[viewKey] ? viewKey : 'front';
@@ -48,6 +54,7 @@ export class MuscleFigureRenderer {
             return `
             <button type="button" class="mleg-it${m.id === selectedId ? ' on' : ''}${marked ? ' mk' : ''}" ${attr}="${m.id}" aria-pressed="${m.id === selectedId}">
               ${showStatus ? `<span class="sti k-${st.key}" aria-hidden="true">${MuscleRecoveryModel.getStatusIconSvg(st.key)}</span>` : ''}
+              ${MuscleFigureRenderer.renderIcon(m)}
               <span class="mleg-t"><b>${FormatUtils.escapeHtml(m.n)}</b><small>${FormatUtils.escapeHtml(showStatus ? st.label : m.r)}</small></span>
             </button>`;
           }).join('')}

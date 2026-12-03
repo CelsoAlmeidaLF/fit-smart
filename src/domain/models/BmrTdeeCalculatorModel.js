@@ -25,6 +25,16 @@ export class BmrTdeeCalculatorModel {
   }
 
   /**
+   * Déficit diário da dieta (TDEE exato - meta), em kcal. Usa o TDEE sem arredondar a TMB antes,
+   * como o app original, para a projeção semanal bater com a que o usuário já conhecia.
+   */
+  static calculateDailyDeficit(weightKg, heightCm, ageYears, isMale, activityFactor, targetKcal) {
+    const base = 10 * (Number(weightKg) || 0) + 6.25 * (Number(heightCm) || 0) - 5 * (Number(ageYears) || 0) + (isMale ? 5 : -161);
+    const exato = base * (Number(activityFactor) || 1.2);
+    return Math.max(0, Math.round(exato - (Number(targetKcal) || 0)));
+  }
+
+  /**
    * Piso calórico seguro para saúde metabólica
    */
   static getCaloricFloor(isMale = true) {

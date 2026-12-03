@@ -21,12 +21,19 @@ export class LocalStorageFitSmartAdapter extends IFitSmartStoragePort {
       if (typeof localStorage !== 'undefined') {
         const raw = localStorage.getItem(this._storageKey);
         if (raw) {
-          state = JSON.parse(raw);
+          // Existe algo salvo: este NÃO é um aparelho novo, mesmo que o conteúdo esteja ilegível.
           hadKey = true;
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) state = parsed;
         }
       }
     } catch (e) {
       console.warn('[LocalStorageFitSmartAdapter] Falha ao ler localStorage:', e);
+      // Conteúdo corrompido: guarda cópia antes que um save futuro o sobrescreva.
+      try {
+        const raw = localStorage.getItem(this._storageKey);
+        if (raw) localStorage.setItem(this._storageKey + '.corrompido', raw);
+      } catch (_) { /* sem espaço: segue sem a cópia */ }
     }
 
     if (!state) {
@@ -71,7 +78,7 @@ export class LocalStorageFitSmartAdapter extends IFitSmartStoragePort {
       agua: {},
       cargas: {},
       inicio: today,
-      mode: 'light',
+      mode: 'auto',
       alimentos: FOOD_DATABASE.map((f, i) => ({ id: 'a' + i, nome: f[0], kcal: f[1] })),
       fichas: {
         A: {
