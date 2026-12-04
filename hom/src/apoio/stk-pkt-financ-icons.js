@@ -88,18 +88,27 @@
     chevron_right: 'chevron-right', chevron_left: 'chevron-left', expand_more: 'chevron-down'
   };
 
-  function svg(name, opts = {}) {
-    if (!name) return '';
-    const key = ALIASES[name] || name;
-    const body = ICONS[key];
-    if (!body) { if (root.console) root.console.warn('[FinancIcons] ícone Lucide ausente: ' + name); return ''; }
-    const size = opts.size || 20;
-    const stroke = opts.stroke || 2;
-    const label = opts.label ? ' role="img" aria-label="' + String(opts.label).replace(/[&<>"]/g, '') + '"' : ' aria-hidden="true"';
-    return '<svg class="fi fi-' + key + (opts.cls ? ' ' + opts.cls : '') + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + stroke + '" stroke-linecap="round" stroke-linejoin="round" focusable="false"' + label + '>' + body + '</svg>';
+  function escapeAttr(val) {
+    return String(val ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   }
 
-  function inner(name) { return ICONS[ALIASES[name] || name] || ''; }
+  function svg(name, opts = {}) {
+    if (typeof name !== 'string' || !name) return '';
+    const key = Object.prototype.hasOwnProperty.call(ALIASES, name) ? ALIASES[name] : name;
+    const body = Object.prototype.hasOwnProperty.call(ICONS, key) ? ICONS[key] : '';
+    if (!body) { if (root.console) root.console.warn('[FinancIcons] ícone Lucide ausente: ' + name); return ''; }
+    const size = Math.max(8, Math.min(256, Number(opts.size) || 20));
+    const stroke = Math.max(0.5, Math.min(4, Number(opts.stroke) || 2));
+    const safeCls = opts.cls ? ' ' + escapeAttr(opts.cls) : '';
+    const label = opts.label ? ' role="img" aria-label="' + escapeAttr(opts.label) + '"' : ' aria-hidden="true"';
+    return '<svg class="fi fi-' + escapeAttr(key) + safeCls + '" width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + stroke + '" stroke-linecap="round" stroke-linejoin="round" focusable="false"' + label + '>' + body + '</svg>';
+  }
+
+  function inner(name) {
+    if (typeof name !== 'string' || !name) return '';
+    const key = Object.prototype.hasOwnProperty.call(ALIASES, name) ? ALIASES[name] : name;
+    return Object.prototype.hasOwnProperty.call(ICONS, key) ? ICONS[key] : '';
+  }
 
   function hydrate(scope = document) {
     if (!scope || !scope.querySelectorAll) return;

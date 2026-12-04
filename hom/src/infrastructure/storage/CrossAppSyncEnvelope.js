@@ -8,6 +8,11 @@ import { VaultCipher } from './IndexedDbVaultStore.js';
  * Fonte canônica: stk-fit-core
  */
 export const CROSS_APP_SCHEMA = 'stk-fitness-sync-v1';
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function safeJsonParse(txt) {
+  return JSON.parse(txt, (key, value) => (DANGEROUS_KEYS.has(key) ? undefined : value));
+}
 
 async function sha256Hex(text) {
   const bytes = new TextEncoder().encode(String(text));
@@ -83,9 +88,12 @@ export class CrossAppSyncEnvelope {
    * Valida, decifra (se necessário) e confere a integridade SHA-256 de um envelope recebido.
    */
   static async parse(input, passphrase = null) {
-    const envelope = typeof input === 'string' ? JSON.parse(input) : input;
+    const envelope = typeof input === 'string' ? safeJsonParse(input) : input;
     if (!envelope || typeof envelope !== 'object' || envelope.schema !== CROSS_APP_SCHEMA) {
       throw new Error('Arquivo não é um pacote de sincronização Fit Systekna válido.');
+    }
+    if (envelope.source !== 'fit-force' && envelope.source !== 'fit-smart') {
+      throw new Error('Origem do pacote de sincronização inválida.');
     }
 
     let payload;
@@ -106,18 +114,37 @@ export class CrossAppSyncEnvelope {
       throw new Error('Conteúdo do pacote de sincronização está ausente ou inválido.');
     }
 
+    if (typeof checksum !== 'string' || !checksum.trim()) {
+      throw new Error('Pacote de sincronização sem checksum de integridade.');
+    }
     const expected = await sha256Hex(JSON.stringify(payload));
-    if (checksum && checksum !== expected) {
+    if (checksum !== expected) {
       throw new Error('Falha na verificação de integridade (checksum divergente).');
     }
+
+    const rawWeight = Number(payload.weightKg);
+    const weightKg = Number.isFinite(rawWeight) && rawWeight >= 20 && rawWeight <= 400 ? rawWeight : null;
+    const rawWorkouts = Array.isArray(payload.workouts) ? payload.workouts : [];
+    const workouts = rawWorkouts
+      .filter(w => w && typeof w === 'object' && w.id != null && typeof w.d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(w.d))
+      .map(w => ({
+        id: String(w.id).slice(0, 80),
+        d: w.d,
+        ts: Number.isFinite(Number(w.ts)) ? Number(w.ts) : Date.now(),
+        tipo: String(w.tipo || 'Musculação · Fit Força').slice(0, 120),
+        ic: String(w.ic || 'dumb').slice(0, 40),
+        min: Math.max(0, Math.min(1440, Math.round(Number(w.min) || 0))),
+        kcal: Math.max(0, Math.min(10000, Math.round(Number(w.kcal) || 0))),
+        src: String(w.src || envelope.source).slice(0, 40)
+      }));
 
     return {
       schema: envelope.schema,
       source: envelope.source,
       exportedAt: envelope.exportedAt,
       encrypted: !!envelope.encrypted,
-      weightKg: payload.weightKg ?? null,
-      workouts: Array.isArray(payload.workouts) ? payload.workouts : []
+      weightKg,
+      workouts
     };
   }
 
@@ -126,17 +153,31 @@ export class CrossAppSyncEnvelope {
    */
   static mergeWorkouts(existingWorkouts = [], incomingWorkouts = []) {
     const result = Array.isArray(existingWorkouts) ? existingWorkouts.slice() : [];
+    const incoming = Array.isArray(incomingWorkouts) ? incomingWorkouts : [];
     let added = 0;
     let updated = 0;
 
-    for (const item of incomingWorkouts) {
-      if (!item || !item.id) continue;
-      const syncId = item.id.startsWith('ff-') ? item.id : 'ff-' + item.id;
-      const normalized = { ...item, id: syncId };
-      const idx = result.findIndex(x => x.id === syncId);
+    for (const item of incoming) {
+      if (!item || typeof item !== 'object' || item.id == null) continue;
+      const rawId = String(item.id);
+      const syncId = rawId.startsWith('ff-') ? rawId : 'ff-' + rawId;
+      const normalized = {
+        id: syncId,
+        d: String(item.d || ''),
+        ts: Number.isFinite(Number(item.ts)) ? Number(item.ts) : Date.now(),
+        tipo: String(item.tipo || 'Musculação · Fit Força'),
+        ic: String(item.ic || 'dumb'),
+        min: Math.max(0, Math.round(Number(item.min) || 0)),
+        kcal: Math.max(0, Math.round(Number(item.kcal) || 0)),
+        src: String(item.src || 'fit-force')
+      };
+      const idx = result.findIndex(x => x && (x.id === syncId || x.id === rawId));
       if (idx >= 0) {
-        result[idx] = normalized;
-        updated++;
+        const currentTs = Number(result[idx].ts) || 0;
+        if (normalized.ts >= currentTs) {
+          result[idx] = { ...result[idx], ...normalized, id: result[idx].id };
+          updated++;
+        }
       } else {
         result.push(normalized);
         added++;

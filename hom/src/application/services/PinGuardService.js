@@ -1,5 +1,20 @@
-import { BiometricsAdapter } from '../../infrastructure/security/BiometricsAdapter.js';
 import { PinLockPolicy } from '../../domain/models/PinLockPolicy.js';
+import { PinCryptoCore } from '../../infrastructure/security/PinCryptoCore.js';
+
+let _defaultCryptoAdapter = null;
+let _resolvedAdapterPromise = null;
+let _checkChain = Promise.resolve();
+
+async function resolveCryptoAdapter(explicitAdapter = null) {
+  if (explicitAdapter) return explicitAdapter;
+  if (_defaultCryptoAdapter) return _defaultCryptoAdapter;
+  if (!_resolvedAdapterPromise) {
+    _resolvedAdapterPromise = import('../../infrastructure/security/BiometricsAdapter.js')
+      .then(mod => mod.BiometricsAdapter || PinCryptoCore)
+      .catch(() => PinCryptoCore);
+  }
+  return _resolvedAdapterPromise;
+}
 
 /**
  * Verificação de PIN com limite de tentativas, compartilhada pelo bloqueio de entrada
@@ -9,6 +24,10 @@ import { PinLockPolicy } from '../../domain/models/PinLockPolicy.js';
  * Fonte canônica: stk-fit-core
  */
 export class PinGuardService {
+  static setCryptoAdapter(adapter) {
+    _defaultCryptoAdapter = adapter || null;
+  }
+
   static fmtWait(ms) {
     const sec = Math.ceil(ms / 1000);
     return sec >= 60 ? `${Math.ceil(sec / 60)} min` : `${sec} s`;
@@ -28,31 +47,42 @@ export class PinGuardService {
 
   /**
    * true se o PIN digitado confere.
-   * Erro com o PIN completo conta como tentativa.
+   * Erro com o PIN completo conta como tentativa (serializado contra TOCTOU).
    * Se o registro armazenado for legado, migra automaticamente para PBKDF2-SHA256.
    */
-  static async check(storage, v, { autoUpgrade = true } = {}) {
-    const st = storage.loadState();
-    if (PinLockPolicy.remainingMs(st) > 0) return false;
-    const len = st.pinLen || 6;
-    if (st.pinLen && v.length !== len) return false;
-    if (await BiometricsAdapter.verifyPin(v, st.pin)) {
-      if (autoUpgrade && typeof BiometricsAdapter.isLegacyPinRecord === 'function' && BiometricsAdapter.isLegacyPinRecord(st.pin)) {
-        try {
-          st.pin = await BiometricsAdapter.createPinRecord(v);
-          if (!st.pinLen) st.pinLen = String(v).length;
-          storage.saveState(st);
-        } catch (_) {
-          /* mantém acesso mesmo se WebCrypto estiver indisponível no contexto atual */
+  static async check(storage, v, { autoUpgrade = true, cryptoAdapter = null } = {}) {
+    const run = async () => {
+      if (typeof v !== 'string') return false;
+      const st = storage.loadState();
+      if (PinLockPolicy.remainingMs(st) > 0) return false;
+      const len = st.pinLen || 6;
+      if (st.pinLen && v.length !== len) return false;
+      const adapter = await resolveCryptoAdapter(cryptoAdapter);
+      if (await adapter.verifyPin(v, st.pin)) {
+        let dirty = (Number(st.pinFails) || 0) > 0 || !!st.pinLockUntil;
+        PinLockPolicy.registerSuccess(st);
+        if (autoUpgrade && typeof adapter.isLegacyPinRecord === 'function' && adapter.isLegacyPinRecord(st.pin)) {
+          try {
+            st.pin = await adapter.createPinRecord(v);
+            if (!st.pinLen) st.pinLen = String(v).length;
+            dirty = true;
+          } catch (_) {
+            /* mantém acesso mesmo se WebCrypto estiver indisponível no contexto atual */
+          }
         }
+        if (dirty) storage.saveState(st);
+        return true;
       }
-      return true;
-    }
-    if (v.length === len) {
-      PinLockPolicy.registerFailure(st);
-      storage.saveState(st);
-    }
-    return false;
+      const isCompleteAttempt = st.pinLen ? v.length === len : (v.length >= 4 && v.length <= 6);
+      if (isCompleteAttempt) {
+        PinLockPolicy.registerFailure(st);
+        storage.saveState(st);
+      }
+      return false;
+    };
+    const next = _checkChain.then(run, run);
+    _checkChain = next.then(() => {}, () => {});
+    return next;
   }
 
   static registerSuccess(storage) {

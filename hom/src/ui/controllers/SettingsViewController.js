@@ -63,12 +63,14 @@ export class SettingsViewController {
 
     const wordsBtn = document.querySelector('#bWords');
     if (wordsBtn) {
-      wordsBtn.onclick = async () => {
-        await this.ensureSeed();
+      wordsBtn.onclick = () => {
         this.requirePin(
           'Confirmação de Segurança',
           'Digite seu PIN para visualizar suas 12 palavras de recuperação.',
-          () => this.displayWordsModal()
+          async () => {
+            await this.ensureSeed();
+            this.displayWordsModal();
+          }
         );
       };
     }
@@ -148,8 +150,13 @@ export class SettingsViewController {
           agua: Math.max(4, Math.min(16, parseInt(val('#fAgua'), 10) || 8))
         };
         delete perfil.atv;
-        if (!(perfil.alt > 120 && perfil.alt < 230) || !(perfil.ini > 30) || !(perfil.meta > 30)) {
-          app._toast.show('Confira altura e pesos.');
+        if (!(perfil.alt >= 120 && perfil.alt <= 230) || !(perfil.ini >= 30 && perfil.ini <= 350) || !(perfil.meta >= 30 && perfil.meta <= 350)) {
+          app._toast.show('Confira altura (120–230 cm) e pesos (30–350 kg).');
+          return;
+        }
+        const hM = perfil.alt / 100;
+        if (perfil.meta / (hM * hM) < 18.5) {
+          app._toast.show('Essa meta deixaria seu IMC abaixo de 18,5. Escolha um peso maior.');
           return;
         }
         if (!app.commit(d => { d.perfil = perfil; }).ok) return;
@@ -612,19 +619,32 @@ export class SettingsViewController {
       const reader = new FileReader();
       reader.onload = async e => {
         try {
-          const imported = JSON.parse(e.target.result);
+          const dangerous = new Set(['__proto__', 'constructor', 'prototype']);
+          const imported = JSON.parse(String(e.target.result), (k, v) => (dangerous.has(k) ? undefined : v));
           if (imported && imported.schema === 'stk-fitness-sync-v1') {
-            const res = await this._app._storage.importCrossAppEnvelope(imported);
+            let pass = null;
+            if (imported.encrypted) {
+              pass = window.prompt('Este pacote está cifrado. Digite a senha para importar:');
+              if (!pass) return;
+            }
+            const res = await this._app._storage.importCrossAppEnvelope(imported, pass);
             this._app._state = this._app._storage.loadState();
             this._app.renderAll();
             this._app._toast.show(`Sincronizado do Fit Força: +${res.added} treino(s).`);
             return;
           }
-          if (imported && (imported.perfil || imported.pesos || imported.treinos)) {
-            this._app._state = SettingsViewController.keepLocalSecurity(imported, this._app.getState());
+          if (imported && typeof imported === 'object' && !Array.isArray(imported) && (imported.perfil || imported.pesos || imported.treinos)) {
+            const restored = SettingsViewController.keepLocalSecurity(imported, this._app.getState());
+            if (typeof this._app._storage._applyMigrations === 'function') {
+              this._app._storage._applyMigrations(restored, true);
+            }
+            this._app._state = restored;
             this._app.save();
+            if (typeof this._app._storage.flushVault === 'function') {
+              await this._app._storage.flushVault();
+            }
             this._app._toast.show('Backup restaurado! Recarregando...');
-            setTimeout(() => window.location.reload(), 1000);
+            setTimeout(() => window.location.reload(), 600);
           } else {
             this._app._toast.show('Arquivo de backup inválido.');
           }
@@ -651,11 +671,21 @@ export class SettingsViewController {
     const btnConfirm = document.querySelector('#btnConfirmWipe');
     if (btnConfirm) {
       btnConfirm.onclick = () => {
-        localStorage.removeItem('fit_state_v1');
-        localStorage.removeItem('fit-systekna-v1');
-        localStorage.removeItem('fit-systekna-v1.corrompido');
-        localStorage.removeItem('fit-systekna-v1.vault-meta');
-        window.location.reload();
+        this.requirePin(
+          'Confirmar Exclusão Total',
+          'Digite seu PIN para apagar permanentemente todos os dados deste aparelho.',
+          async () => {
+            if (typeof this._app._storage.wipeAllData === 'function') {
+              await this._app._storage.wipeAllData();
+            } else {
+              localStorage.removeItem('fit_state_v1');
+              localStorage.removeItem('fit-systekna-v1');
+              localStorage.removeItem('fit-systekna-v1.corrompido');
+              localStorage.removeItem('fit-systekna-v1.vault-meta');
+            }
+            window.location.reload();
+          }
+        );
       };
     }
   }

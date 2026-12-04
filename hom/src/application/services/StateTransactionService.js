@@ -38,4 +38,28 @@ export class StateTransactionService {
     if (!saved) return { ok: false, reason: 'storage' };
     return { ok: true, state: draft, value };
   }
+
+  async commitAsync(current, mutator) {
+    let draft;
+    try {
+      draft = structuredClone(current);
+    } catch (error) {
+      return { ok: false, reason: 'clone', error };
+    }
+    let value;
+    try {
+      value = await mutator(draft);
+    } catch (error) {
+      return { ok: false, reason: 'mutator', error };
+    }
+    if (value === false) return { ok: false, reason: 'cancelled' };
+    let saved = false;
+    try {
+      saved = (await this._storage.saveState(draft)) !== false;
+    } catch (error) {
+      return { ok: false, reason: 'storage', error };
+    }
+    if (!saved) return { ok: false, reason: 'storage' };
+    return { ok: true, state: draft, value };
+  }
 }

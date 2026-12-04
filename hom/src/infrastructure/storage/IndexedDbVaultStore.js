@@ -10,6 +10,13 @@ const DEFAULT_DB_NAME = 'stk-fitness-vault-db';
 const DEFAULT_STORE_NAME = 'states';
 const VAULT_ENVELOPE_MAGIC = 'stk-aes-gcm-v1';
 const VAULT_PBKDF2_ITERS = 310000;
+const VAULT_MIN_ITERS = 100000;
+const VAULT_MAX_ITERS = 1500000;
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function safeJsonParse(txt) {
+  return JSON.parse(txt, (key, value) => (DANGEROUS_KEYS.has(key) ? undefined : value));
+}
 
 async function deriveAesKey(passphrase, salt, iterations = VAULT_PBKDF2_ITERS) {
   if (!globalThis.crypto || !crypto.subtle) {
@@ -44,16 +51,23 @@ export class VaultCipher {
   }
 
   static async encryptJson(payload, passphrase, iterations = VAULT_PBKDF2_ITERS) {
+    if (typeof passphrase !== 'string' || passphrase.length === 0) {
+      throw new Error('Senha do cofre obrigatória para cifragem.');
+    }
+    const iters = Math.trunc(Number(iterations));
+    if (!Number.isFinite(iters) || iters < 1000 || iters > VAULT_MAX_ITERS) {
+      throw new Error('Iterações PBKDF2 do cofre fora dos limites permitidos.');
+    }
     const salt = crypto.getRandomValues(new Uint8Array(16));
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const key = await deriveAesKey(passphrase, salt, iterations);
+    const key = await deriveAesKey(passphrase, salt, iters);
     const plaintext = new TextEncoder().encode(JSON.stringify(payload));
     const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
     return {
       __vault: VAULT_ENVELOPE_MAGIC,
       alg: 'AES-256-GCM',
       kdf: 'PBKDF2-SHA256',
-      it: iterations,
+      it: iters,
       salt: bytesToBase64(salt),
       iv: bytesToBase64(iv),
       ct: bytesToBase64(cipherBuf),
@@ -65,14 +79,22 @@ export class VaultCipher {
     if (!this.isEncryptedEnvelope(envelope)) {
       throw new Error('Envelope de cofre inválido.');
     }
-    const iterations = Number(envelope.it) || VAULT_PBKDF2_ITERS;
-    const key = await deriveAesKey(passphrase, base64ToBytes(envelope.salt), iterations);
+    const iterations = Number(envelope.it);
+    if (!Number.isInteger(iterations) || iterations < 1000 || iterations > VAULT_MAX_ITERS) {
+      throw new Error('Parâmetro de derivação PBKDF2 do cofre fora dos limites permitidos.');
+    }
+    const salt = base64ToBytes(envelope.salt);
+    const iv = base64ToBytes(envelope.iv);
+    if (salt.length < 16 || iv.length !== 12) {
+      throw new Error('Metadados criptográficos do cofre inválidos.');
+    }
+    const key = await deriveAesKey(passphrase, salt, iterations);
     const plainBuf = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: base64ToBytes(envelope.iv) },
+      { name: 'AES-GCM', iv },
       key,
       base64ToBytes(envelope.ct)
     );
-    return JSON.parse(new TextDecoder().decode(plainBuf));
+    return safeJsonParse(new TextDecoder().decode(plainBuf));
   }
 }
 
@@ -107,7 +129,16 @@ export class IndexedDbVaultStore {
               db.createObjectStore(this._storeName);
             }
           };
-          req.onsuccess = () => resolve(req.result);
+          req.onsuccess = () => {
+            const db = req.result;
+            db.onclose = () => { this._dbPromise = null; };
+            db.onversionchange = () => {
+              try { db.close(); } catch (_) {}
+              this._dbPromise = null;
+            };
+            resolve(db);
+          };
+          req.onblocked = () => reject(new Error('IndexedDB bloqueado por outra aba.'));
           req.onerror = () => reject(req.error || new Error('Falha ao abrir IndexedDB'));
         } catch (err) {
           reject(err);
@@ -129,6 +160,8 @@ export class IndexedDbVaultStore {
       const req = tx.objectStore(this._storeName).get(key);
       req.onsuccess = () => resolve(req.result === undefined ? null : req.result);
       req.onerror = () => reject(req.error);
+      tx.onabort = () => reject(tx.error || new Error('Transação IndexedDB abortada'));
+      tx.onerror = () => reject(tx.error || new Error('Erro na transação IndexedDB'));
     });
   }
 
@@ -158,10 +191,14 @@ export class IndexedDbVaultStore {
       tx.objectStore(this._storeName).delete(key);
       tx.oncomplete = () => resolve(true);
       tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('Transação IndexedDB abortada'));
     });
   }
 
   async saveRecord(key, payload, passphrase = null) {
+    if (passphrase === '') {
+      throw new Error('Senha vazia não é permitida ao gravar no cofre.');
+    }
     const dataToStore = passphrase ? await VaultCipher.encryptJson(payload, passphrase) : payload;
     await this.setRaw(key, dataToStore);
     return { encrypted: !!passphrase };

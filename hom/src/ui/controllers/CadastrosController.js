@@ -96,7 +96,7 @@ export class CadastrosController {
     } else if (k === 'ex') {
       html = r.groups.map(G => `<div class="grp"><span>${esc(G.g)}</span><span>${G.items.length}</span></div><div class="glass list">${G.items.map(x => `<button type="button" class="row" data-eex="${esc(x.id)}"><div class="t"><b>${esc(x.nome)}</b></div><span class="num" style="color:var(--soft);font-size:13px">${esc(x.sr)}</span>${go}</button>`).join('')}</div>`).join('');
     } else if (k === 'fic') {
-      html = r.rows.length ? `<div class="glass list">${r.rows.map(f => `<button type="button" class="row" data-edf="${esc(f.k)}">${iconBadge('dumb')}<div class="t"><b>${esc(f.nome)}</b><small class="num">${f.ex.length} exercícios · ${f.min} min · ~${nf(this._app.kcalDe(f.met, f.min))} kcal</small></div>${go}</button>`).join('')}</div>` : '';
+      html = r.rows.length ? `<div class="glass list">${r.rows.map(f => `<button type="button" class="row" data-edf="${esc(f.k)}">${iconBadge('dumb')}<div class="t"><b>${esc(f.nome)}</b><small class="num">${(f.ex || []).length} exercícios · ${Math.max(0, Number(f.min) || 0)} min · ~${nf(this._app.kcalDe(f.met, f.min))} kcal</small></div>${go}</button>`).join('')}</div>` : '';
     } else if (k === 'atv') {
       html = r.rows.length ? `<div class="glass list">${r.rows.map(a => `<button type="button" class="row" data-eda="${esc(a.id)}">${iconBadge(a.ic)}<div class="t"><b>${esc(a.nome)}</b><small class="num">~${nf(this._app.kcalDe(a.met, 30))} kcal em 30 min</small></div><span class="v num">${nf(this._app.kcalDe(a.met, 60))} kcal/h</span>${go}</button>`).join('')}</div>` : '';
     } else if (k === 'fav') {
@@ -174,6 +174,11 @@ export class CadastrosController {
             Object.values(d.fichas || {}).forEach(f => f.ex.forEach(o => { if (o.n === old) o.n = nome; }));
             d.cargas = d.cargas || {};
             if (old in d.cargas) { d.cargas[nome] = d.cargas[old]; delete d.cargas[old]; }
+            d.hcarga = d.hcarga || {};
+            if (old in d.hcarga) {
+              d.hcarga[nome] = [...(d.hcarga[nome] || []), ...d.hcarga[old]];
+              delete d.hcarga[old];
+            }
           }
           Object.assign(cur, { nome, g, sr });
         } else d.exercicios.push({ id: FormatUtils.generateUid(), nome, g, sr });

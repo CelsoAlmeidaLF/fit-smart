@@ -39,23 +39,27 @@ export class ResilientAudioHaptics {
           this._ctx = new AudioCtx();
         }
         const ctx = this._ctx;
+        const scheduleTones = () => {
+          const baseTime = ctx.currentTime;
+          frequencies.forEach((freq, idx) => {
+            const offset = idx * 0.24;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            gain.gain.setValueAtTime(0.2, baseTime + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, baseTime + offset + 0.2);
+            osc.start(baseTime + offset);
+            osc.stop(baseTime + offset + 0.21);
+          });
+        };
         if (ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-          ctx.resume().catch(() => {});
+          ctx.resume().then(scheduleTones).catch(() => {});
+        } else {
+          scheduleTones();
         }
-        const baseTime = ctx.currentTime;
-        frequencies.forEach((freq, idx) => {
-          const offset = idx * 0.24;
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          gain.gain.setValueAtTime(0.2, baseTime + offset);
-          gain.gain.exponentialRampToValueAtTime(0.001, baseTime + offset + 0.2);
-          osc.start(baseTime + offset);
-          osc.stop(baseTime + offset + 0.21);
-        });
       }
     } catch (_) {
       /* fallback silencioso */
@@ -109,7 +113,12 @@ export class ResilientTimerCore {
   start(seconds) {
     this.stop({ silent: true });
     ResilientAudioHaptics.unlock();
-    const duration = Math.max(1, Math.round(Number(seconds) || 60));
+    const raw = Number(seconds);
+    if (Number.isFinite(raw) && raw <= 0) {
+      this._emitTick();
+      return;
+    }
+    const duration = Math.max(1, Math.round(Number.isFinite(raw) ? raw : 60));
     this._secondsLeft = duration;
     this._targetEnd = this._now() + duration * 1000;
     this._bindVisibility();
@@ -120,27 +129,30 @@ export class ResilientTimerCore {
   }
 
   addTime(seconds = 30) {
+    const delta = Number(seconds);
+    if (!Number.isFinite(delta)) return;
     if (!this.isRunning) {
-      this.start(seconds);
+      if (delta > 0) this.start(delta);
       return;
     }
-    this._targetEnd += Number(seconds) * 1000;
+    this._targetEnd += delta * 1000;
     this.reconcile();
   }
 
   /** Recalcula o tempo restante a partir do relógio do sistema (resiliente a background). */
   reconcile() {
-    if (!this._targetEnd) return 0;
+    if (!Number.isFinite(this._targetEnd) || !this._targetEnd) return 0;
     const left = Math.max(0, Math.ceil((this._targetEnd - this._now()) / 1000));
     const changed = left !== this._secondsLeft;
     this._secondsLeft = left;
-    if (changed || left === 0) this._emitTick();
 
     if (left <= 0) {
       this.stop({ silent: true });
       this._emitTick();
       if (typeof this._onComplete === 'function') this._onComplete();
+      return 0;
     }
+    if (changed) this._emitTick();
     return left;
   }
 

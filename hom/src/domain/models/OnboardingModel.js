@@ -30,8 +30,11 @@ export class OnboardingModel {
     const b = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(nascIso || ''));
     const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(todayIso || ''));
     if (!b || !t) return NaN;
-    let age = Number(t[1]) - Number(b[1]);
-    if (Number(t[2]) < Number(b[2]) || (Number(t[2]) === Number(b[2]) && Number(t[3]) < Number(b[3]))) age--;
+    const by = Number(b[1]), bm = Number(b[2]), bd = Number(b[3]);
+    const dt = new Date(by, bm - 1, bd);
+    if (dt.getFullYear() !== by || dt.getMonth() !== bm - 1 || dt.getDate() !== bd) return NaN;
+    let age = Number(t[1]) - by;
+    if (Number(t[2]) < bm || (Number(t[2]) === bm && Number(t[3]) < bd)) age--;
     return age;
   }
 

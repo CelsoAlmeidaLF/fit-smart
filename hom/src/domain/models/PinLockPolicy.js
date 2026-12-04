@@ -8,9 +8,15 @@ const DELAYS_MS = [30000, 60000, 300000, 900000];
 const MAX_DELAY_MS = DELAYS_MS[DELAYS_MS.length - 1];
 
 export class PinLockPolicy {
+  static _safeFails(state) {
+    const raw = Number(state && state.pinFails);
+    return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+  }
+
   static delayMsFor(fails) {
-    if (!(fails >= PIN_FREE_ATTEMPTS)) return 0;
-    return DELAYS_MS[Math.min(fails - PIN_FREE_ATTEMPTS, DELAYS_MS.length - 1)];
+    const count = Number.isFinite(Number(fails)) ? Math.floor(Number(fails)) : 0;
+    if (!(count >= PIN_FREE_ATTEMPTS)) return 0;
+    return DELAYS_MS[Math.min(count - PIN_FREE_ATTEMPTS, DELAYS_MS.length - 1)];
   }
 
   static remainingMs(state, now = Date.now()) {
@@ -20,17 +26,19 @@ export class PinLockPolicy {
   }
 
   static attemptsLeft(state) {
-    return Math.max(0, PIN_FREE_ATTEMPTS - (Number(state && state.pinFails) || 0));
+    return Math.max(0, PIN_FREE_ATTEMPTS - this._safeFails(state));
   }
 
   static registerFailure(state, now = Date.now()) {
-    state.pinFails = (Number(state.pinFails) || 0) + 1;
+    if (!state || typeof state !== 'object') return { fails: 0, delayMs: 0 };
+    state.pinFails = this._safeFails(state) + 1;
     const delay = this.delayMsFor(state.pinFails);
     if (delay) state.pinLockUntil = now + delay;
     return { fails: state.pinFails, delayMs: delay };
   }
 
   static registerSuccess(state) {
+    if (!state || typeof state !== 'object') return;
     state.pinFails = 0;
     delete state.pinLockUntil;
   }

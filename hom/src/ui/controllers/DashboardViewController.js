@@ -160,7 +160,7 @@ export class DashboardViewController {
             <button type="button" class="qficha-chip add" data-act="novaficha">+ Nova ficha</button>
           </div>
         </div>`;
-      planoEl.innerHTML = `<div class="it">${this._app.ico(pt.ic, pt.t === 'des' ? 't-acc' : 't-fire')}<div class="t"><b>${escapeHtml(pt.n)}</b><small class="num">${pt.t === 'des' ? 'Recupere: sono e água em dia' : pt.min + ' min · ~' + nf(pt.kcal) + ' kcal'}</small></div>${okT ? '<span class="badge ok">Feito</span>' : pt.t === 'des' ? '' : `<button type="button" class="btn pri sm" data-go="${escapeHtml(this._app.goKey(pt))}">Começar</button>`}</div>${fichasBar}`;
+      planoEl.innerHTML = `<div class="it">${this._app.ico(pt.ic, pt.t === 'des' ? 't-acc' : 't-fire')}<div class="t"><b>${escapeHtml(pt.n)}</b><small class="num">${pt.t === 'des' ? 'Recupere: sono e água em dia' : (Math.max(0, Number(pt.min) || 0)) + ' min · ~' + nf(pt.kcal) + ' kcal'}</small></div>${okT ? '<span class="badge ok">Feito</span>' : pt.t === 'des' ? '' : `<button type="button" class="btn pri sm" data-go="${escapeHtml(this._app.goKey(pt))}">Começar</button>`}</div>${fichasBar}`;
     }
   }
 

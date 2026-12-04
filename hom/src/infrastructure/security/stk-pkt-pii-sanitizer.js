@@ -20,7 +20,7 @@
   const CPF_REGEX = /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g;
   const EMAIL_REGEX = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g;
   const CARD_REGEX = /\b(?:\d{4}[ -]?){3}\d{4}\b/g;
-  const SECRET_KEY_PARAM_REGEX = /(?:key|token|secret|senha|pin|password|auth)=([a-zA-Z0-9_\-]+)/gi;
+  const SECRET_KEY_PARAM_REGEX = /\b(key|token|secret|senha|pin|password|auth)=([a-zA-Z0-9_\-]+)/gi;
   const BEARER_AUTH_REGEX = /Bearer\s+[A-Za-z0-9\-._~+/]+=*/g;
 
   /**

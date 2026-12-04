@@ -70,7 +70,7 @@ export class Program {
       </div>
       <div id="vaultUnlockErrSmart" style="color:var(--bad);font-size:12px;min-height:18px;margin-bottom:8px"></div>
       <button type="button" class="btn pri block" id="btnDoVaultUnlockSmart">Desbloquear</button>
-    `);
+    `, { dismissible: false });
     const inp = document.querySelector('#inpVaultUnlockSmart');
     const tog = document.querySelector('#btnToggleVaultUnlockSmart');
     const err = document.querySelector('#vaultUnlockErrSmart');

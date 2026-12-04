@@ -3,11 +3,13 @@
  */
 export class FormatUtils {
   static escapeHtml(str) {
-    return String(str ?? '').replace(/[&<>"]/g, c => ({
+    return String(str ?? '').replace(/[&<>"'`]/g, c => ({
       '&': '&amp;',
       '<': '&lt;',
       '>': '&gt;',
-      '"': '&quot;'
+      '"': '&quot;',
+      "'": '&#39;',
+      '`': '&#96;'
     }[c]));
   }
 

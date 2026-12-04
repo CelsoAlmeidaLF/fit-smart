@@ -9,6 +9,7 @@ export class WakeLockManager {
     this._nav = nav;
     this._doc = doc;
     this._sentinel = null;
+    this._requesting = null;
     this._activeReasons = new Set();
     this._visibilityBound = false;
     this._onVisibilityChange = () => {
@@ -82,20 +83,30 @@ export class WakeLockManager {
   async _requestSentinel() {
     if (!this.isSupported()) return false;
     if (this.isLocked) return true;
-    try {
-      const n = this._getNav();
-      const sentinel = await n.wakeLock.request('screen');
-      this._sentinel = sentinel;
-      if (sentinel && typeof sentinel.addEventListener === 'function') {
-        sentinel.addEventListener('release', () => {
-          if (this._sentinel === sentinel) this._sentinel = null;
-        });
+    if (this._requesting) return this._requesting;
+    this._requesting = (async () => {
+      try {
+        const n = this._getNav();
+        const sentinel = await n.wakeLock.request('screen');
+        if (this._activeReasons.size === 0) {
+          try { await sentinel.release(); } catch (_) {}
+          return false;
+        }
+        this._sentinel = sentinel;
+        if (sentinel && typeof sentinel.addEventListener === 'function') {
+          sentinel.addEventListener('release', () => {
+            if (this._sentinel === sentinel) this._sentinel = null;
+          });
+        }
+        return true;
+      } catch (e) {
+        // Ex.: bateria fraca, aba em background ou permissão negada pelo SO
+        return false;
+      } finally {
+        this._requesting = null;
       }
-      return true;
-    } catch (e) {
-      // Ex.: bateria fraca, aba em background ou permissão negada pelo SO
-      return false;
-    }
+    })();
+    return this._requesting;
   }
 
   async _releaseSentinel() {
