@@ -206,6 +206,7 @@ export class WorkoutViewController {
     if (evSel) {
       evSel.onchange = () => {
         this._evoEx = evSel.value;
+        this._persistWorkoutUi();
         this.renderTreinoEvo();
       };
     }
@@ -246,8 +247,23 @@ export class WorkoutViewController {
     `;
   }
 
+  _persistWorkoutUi() {
+    try {
+      if (typeof sessionStorage === 'undefined') return;
+      const cur = JSON.parse(sessionStorage.getItem('fit_smart_ui_v1') || '{}');
+      sessionStorage.setItem('fit_smart_ui_v1', JSON.stringify({
+        ...cur,
+        evoEx: this._evoEx,
+        mapV: this._mapV,
+        mapSel: this._mapSel,
+        mapF: this._mapF
+      }));
+    } catch (_) {}
+  }
+
   toggleMapRegion(regionId) {
     this._mapSel = this._mapSel === regionId ? '' : regionId;
+    this._persistWorkoutUi();
     this.renderMapa();
   }
 
@@ -298,14 +314,15 @@ export class WorkoutViewController {
   <p class="note">Toque num músculo do desenho para ver o nome e os exercícios. Ilustração: js-rich-body-highlighter (licença MIT).</p>`;
 
     const mF = document.querySelector('#mF');
-    if (mF) mF.onchange = () => { this._mapF = mF.value; this.renderMapa(); };
+    if (mF) mF.onchange = () => { this._mapF = mF.value; this._persistWorkoutUi(); this.renderMapa(); };
     const mS = document.querySelector('#mS');
-    if (mS) mS.onchange = () => { this._mapSel = mS.value; this.renderMapa(); };
+    if (mS) mS.onchange = () => { this._mapSel = mS.value; this._persistWorkoutUi(); this.renderMapa(); };
     tMapa.querySelectorAll('.segc[data-for="mapVLocal"] button').forEach(btn => {
       btn.onclick = () => {
         this._mapV = btn.dataset.v;
         this._mapSel = '';
         this._mapPhoto = '';
+        this._persistWorkoutUi();
         this.renderMapa();
       };
     });

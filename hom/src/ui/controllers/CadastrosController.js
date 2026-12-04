@@ -22,11 +22,26 @@ export class CadastrosController {
     this._bind();
   }
 
+  _persistCadUi() {
+    try {
+      if (typeof sessionStorage === 'undefined') return;
+      const cur = JSON.parse(sessionStorage.getItem('fit_smart_ui_v1') || '{}');
+      sessionStorage.setItem('fit_smart_ui_v1', JSON.stringify({
+        ...cur,
+        cSeg: this._kind,
+        cQ: this._q,
+        cGrp: this._g
+      }));
+    } catch (_) {}
+  }
+
   setKind(kind) {
     if (!CadastroListModel.KINDS.includes(kind)) return;
     this._kind = kind;
     this._q = '';
     this._g = '';
+    this._persistCadUi();
+    this._app._syncUrlSubtab('cadastros', kind);
     this.render();
   }
 
@@ -38,12 +53,14 @@ export class CadastrosController {
     document.addEventListener('input', e => {
       if (e.target && e.target.id === 'cQ') {
         this._q = e.target.value;
+        this._persistCadUi();
         this.renderList();
       }
     });
     document.addEventListener('change', e => {
       if (e.target && e.target.id === 'cGrp') {
         this._g = e.target.value;
+        this._persistCadUi();
         this.renderList();
       }
     });

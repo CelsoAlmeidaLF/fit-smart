@@ -1,4 +1,4 @@
-const VERSAO = 'homfit-v1.8.1-20261204';
+const VERSAO = 'homfit-v1.8.4-20261204';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -70,6 +70,7 @@ const ARQUIVOS = [
   './src/ui/controllers/OnboardingController.js',
   './src/ui/controllers/RegistroSheets.js',
   './src/ui/controllers/SettingsViewController.js',
+  './src/ui/controllers/UiSessionStore.js',
   './src/ui/controllers/WeightViewController.js',
   './src/ui/controllers/WorkoutViewController.js',
   './src/ui/styles/styles.css',
