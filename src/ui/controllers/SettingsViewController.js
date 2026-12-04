@@ -327,6 +327,7 @@ export class SettingsViewController {
           PinGuardService.registerSuccess(this._app._storage);
           this._app._state = this._app._storage.loadState();
           this._app._unlocked = true;
+          try { sessionStorage.setItem('fit_smart_unlock_ts', String(Date.now())); } catch (_) {}
           lockEl.hidden = true;
           PinPad.clearActive();
           this._app._toast.show('Acesso liberado.');

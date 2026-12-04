@@ -10,6 +10,7 @@ import { DashboardViewController } from './DashboardViewController.js';
 import { WeightViewController } from './WeightViewController.js';
 import { WorkoutViewController } from './WorkoutViewController.js';
 import { SettingsViewController } from './SettingsViewController.js';
+import { UiSessionStore } from './UiSessionStore.js';
 import { APPIC } from '../assets/AppIcon.js';
 import { iconBadge, ico } from '../assets/IconNames.js';
 
@@ -34,8 +35,11 @@ export class AppController {
     this._today = FormatUtils.getTodayIso();
     this._views = ['inicio', 'peso', 'diario', 'treino', 'config', 'cadastros'];
     this._activeDia = this._today;
+    this._currentView = null;
+    this._hasRenderedOnce = false;
     this._hiddenAt = null;
     this._autoLockMs = 2 * 60 * 1000;
+    if (UiSessionStore.hasActiveUnlock(this._autoLockMs)) this._unlocked = true;
 
     this._dash = new DashboardViewController(this);
     this._weight = new WeightViewController(this);
@@ -48,9 +52,11 @@ export class AppController {
     if (appIconEl) appIconEl.src = APPIC;
     this._cad = new CadastrosController(this);
     this._reg = new RegistroSheets(this);
+    const savedUi = UiSessionStore.hydrateControllers(this);
     this._bindGlobalEvents();
     this.applyTheme(this._state.mode);
     this.renderAll();
+    UiSessionStore.restoreAllSubtabs(this, savedUi);
     this.handleRoute();
 
     if (OnboardingModel.shouldRun(this._state)) {
@@ -115,16 +121,24 @@ export class AppController {
         const st = this.getState();
         if (st && st.pin && st.lock !== false && this._unlocked) {
           this._unlocked = false;
+          UiSessionStore.clearUnlock();
           this.checkAppLock();
         }
       }
       this._hiddenAt = null;
     });
 
+    ['pointerdown', 'keydown', 'touchstart'].forEach(ev => {
+      window.addEventListener(ev, () => { if (this._unlocked) UiSessionStore.touchUnlock(); }, { passive: true });
+    });
+    window.addEventListener('scroll', () => {
+      if (this._hasRenderedOnce) UiSessionStore.patch({ scrollY: window.scrollY || 0 });
+    }, { passive: true });
+
     document.querySelectorAll('nav a[data-v]').forEach(a => {
-      a.addEventListener('click', () => {
+      a.addEventListener('click', e => {
         const v = a.dataset.v;
-        if (v) window.location.hash = v;
+        if (v) { e.preventDefault(); window.location.hash = UiSessionStore.buildCanonicalHash(v, this._cad?.kind); }
       });
     });
 
@@ -148,15 +162,21 @@ export class AppController {
         }
 
         if (forId === 'hSeg') {
+          UiSessionStore.patch({ hSeg: sb.dataset.v });
+          this._syncUrlSubtab('peso', sb.dataset.v);
           this.showSaude(sb.dataset.v);
         } else if (forId === 'dSeg') {
           const sub = sb.dataset.v;
+          UiSessionStore.patch({ dSeg: sub });
+          this._syncUrlSubtab('diario', sub);
           const dDia = document.querySelector('#dDia');
           const dCard = document.querySelector('#dCard');
           if (dDia) dDia.hidden = sub !== 'dia';
           if (dCard) dCard.hidden = sub !== 'card';
         } else if (forId === 'tSeg') {
           const sub = sb.dataset.v;
+          UiSessionStore.patch({ tSeg: sub });
+          this._syncUrlSubtab('treino', sub);
           ['plano', 'fichas', 'evo', 'mapa', 'hist'].forEach(k => {
             const div = document.querySelector('#t' + k.charAt(0).toUpperCase() + k.slice(1));
             if (div) div.hidden = k !== sub;
@@ -167,8 +187,11 @@ export class AppController {
           else if (sub === 'mapa') this.renderMapa();
           else if (sub === 'hist') this.renderTreino();
         } else if (forId === 'cSeg') {
+          UiSessionStore.patch({ cSeg: sb.dataset.v });
+          this._syncUrlSubtab('cadastros', sb.dataset.v);
           this.renderCadastrosSubtab(sb.dataset.v);
         } else if (forId === 'range') {
+          UiSessionStore.patch({ range: sb.dataset.v });
           this.drawWeightChart();
         }
         return;
@@ -252,6 +275,7 @@ export class AppController {
         const d = new Date(this._activeDia + 'T12:00');
         d.setDate(d.getDate() - 1);
         this._activeDia = d.toISOString().slice(0, 10);
+        UiSessionStore.patch({ activeDia: this._activeDia });
         this.renderDiario();
       };
     }
@@ -262,6 +286,7 @@ export class AppController {
           const d = new Date(this._activeDia + 'T12:00');
           d.setDate(d.getDate() + 1);
           this._activeDia = d.toISOString().slice(0, 10);
+          UiSessionStore.patch({ activeDia: this._activeDia });
           this.renderDiario();
         }
       };
@@ -285,27 +310,50 @@ export class AppController {
     }
   }
 
+  _syncUrlSubtab(view, sub) {
+    UiSessionStore.syncUrlSubtab(this._currentView, view, sub);
+  }
+
   handleRoute() {
-    let h = (location.hash || '').replace('#', '').trim();
+    const savedUi = UiSessionStore.read();
+    const hasHash = Boolean(location.hash && location.hash !== '#');
+    const raw = hasHash ? location.hash.replace(/^#\/?/, '').trim() : (savedUi.fullHash || savedUi.view || '');
+    let [h, sub] = raw.split('/');
     if (h === 'perfil') h = 'config';
     const v = this._views.includes(h) ? h : SettingsModel.normalizeHome(this._state.home);
+    if (sub) UiSessionStore.applySubtab(this, v, sub);
+
+    const prevView = this._currentView;
+    const switchedView = prevView !== null && prevView !== v;
+    this._currentView = v;
+
+    const canonical = UiSessionStore.buildCanonicalHash(v, this._cad?.kind);
+    UiSessionStore.patch({ view: v, fullHash: canonical });
+    try {
+      if (typeof history !== 'undefined' && history.replaceState && location.hash !== '#' + canonical) {
+        history.replaceState(null, '', '#' + canonical);
+      }
+    } catch (_) {}
 
     document.querySelectorAll('.view').forEach(el => {
       const isMatch = el.id === 'v-' + v;
       el.classList.toggle('on', isMatch);
       el.style.display = isMatch ? 'block' : 'none';
     });
-
-    document.querySelectorAll('nav a').forEach(a => {
-      a.classList.toggle('on', a.dataset.v === v);
-    });
-
+    document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.v === v));
     const gear = document.querySelector('#gear');
     if (gear) gear.classList.toggle('on', v === 'config');
 
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    if (v === 'peso') {
-      setTimeout(() => this.drawWeightChart(), 60);
+    if (v === 'peso') setTimeout(() => this.drawWeightChart(), 60);
+    else if (v === 'treino' && (document.querySelector('#tSeg') || {}).value === 'evo') setTimeout(() => this.drawEvo(), 60);
+
+    if (!this._hasRenderedOnce) {
+      this._hasRenderedOnce = true;
+      const savedScroll = Number(savedUi.scrollY) || 0;
+      if (savedScroll > 0) requestAnimationFrame(() => window.scrollTo({ top: savedScroll, behavior: 'instant' }));
+    } else if (switchedView) {
+      UiSessionStore.patch({ scrollY: 0 });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }
 

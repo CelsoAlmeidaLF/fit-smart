@@ -1,5 +1,9 @@
 # Changelog — Fit Smart
 
+## [1.8.3] - 2026-12-04
+### Corrigido (`fix`)
+- **Persistência de tela, sub-abas, dia ativo, filtros e rolagem no reload (`F5`):** URLs com sub-rota (`#peso/*`, `#diario/*`, `#treino/*`, `#cadastros/*`) + `sessionStorage` (`fit_smart_ui_v1`) preservam todas as sub-abas internas (IMC, Cardápio, Fichas, Evolução, Mapa Muscular, Histórico, Cadastros), data selecionada no Diário, período do gráfico, posição de rolagem (`scrollY`) e sessão desbloqueada na mesma aba dentro de `_autoLockMs`.
+
 ## [1.8.2] - 2026-12-04
 ### Corrigido (`fix`)
 - **Responsividade multi-tela & Tokens (`styles.css` + `stk-fit-core` `tokens-base.css` v1.0.2):** breakpoints unificados (`<= 360px`, `>= 600px`, `>= 1024px`, `>= 1200px`) consumindo `--stk-container-*`, `--stk-nav-*`, `--stk-sheet-*` e `--stk-touch-min: 44px`; `.sheet` flutuante arredondada em monitores grandes (`>= 1200px`) e alvos mínimos de `44px` em `.del`, `.mi .del` e `.btn.sm`.
