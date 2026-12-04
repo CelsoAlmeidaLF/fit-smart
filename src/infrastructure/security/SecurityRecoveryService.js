@@ -140,21 +140,49 @@ export class SecurityRecoveryService {
       return { ok: false, message: 'A frase de 12 palavras digitada não corresponde ao cofre deste aparelho.' };
     }
 
-    // Caso não tenhamos as palavras alvo, valida se as 12 palavras pertencem ao vocabulário canônico BIP39
-    const invalidWords = typedWords.filter(w => {
+    // Caso não tenhamos as palavras alvo salvas, valida checksum BIP39 e confere com targetHash
+    if (normTargetHash.length !== 12) {
+      return { ok: false, message: 'Este aparelho não possui chave de recuperação configurada.' };
+    }
+
+    const indices = [];
+    const invalidWords = [];
+    for (const w of typedWords) {
       let idx = wordlist.indexOf(w);
       if (idx < 0 && w.length >= 4) {
-        const hits = wordlist.filter(item => item.startsWith(w.slice(0, 4)));
-        if (hits.length === 1) idx = 1;
+        const hits = wordlist
+          .map((item, i) => (item.startsWith(w.slice(0, 4)) ? i : -1))
+          .filter(i => i >= 0);
+        if (hits.length === 1) idx = hits[0];
       }
-      return idx < 0;
-    });
+      if (idx < 0) invalidWords.push(w);
+      else indices.push(idx);
+    }
 
     if (invalidWords.length > 0) {
       return { ok: false, message: `Palavra(s) não reconhecida(s): ${invalidWords.join(', ')}` };
     }
 
-    return { ok: true, method: 'words' };
+    const bitStr = indices.map(i => i.toString(2).padStart(11, '0')).join('');
+    const entropyBits = bitStr.slice(0, 128);
+    const checksumBits = bitStr.slice(128, 132);
+    const entropy = new Uint8Array(16);
+    for (let i = 0; i < 16; i++) {
+      entropy[i] = parseInt(entropyBits.slice(i * 8, i * 8 + 8), 2);
+    }
+    const digest = await this.sha256(entropy);
+    if (this.bitsOf(digest).slice(0, 4) !== checksumBits) {
+      return { ok: false, message: 'A frase de 12 palavras é inválida (falha de integridade BIP39).' };
+    }
+
+    const enc = new TextEncoder();
+    const hashDigest = await this.sha256(new Uint8Array([...enc.encode('financ-hash-v1:'), ...entropy]));
+    const derivedRaw = this.bitsOf(hashDigest).slice(0, 60).match(/.{5}/g).map(b => this.HASH_ALPHABET[parseInt(b, 2)]).join('');
+    const normDerived = derivedRaw.toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/[IL]/g, '1').replace(/[OU]/g, '0');
+    if (normDerived === normTargetHash) {
+      return { ok: true, method: 'words' };
+    }
+    return { ok: false, message: 'A frase de 12 palavras digitada não corresponde ao cofre deste aparelho.' };
   }
 
   /**
@@ -199,8 +227,25 @@ export class SecurityRecoveryService {
   }
 
   static async computeSeedHash(words) {
-    const str = Array.isArray(words) ? words.join(' ') : String(words || '');
+    const list = Array.isArray(words)
+      ? words.map(w => this.plainText(w)).filter(Boolean)
+      : this.plainText(String(words || '')).split(/[^a-z]+/).filter(Boolean);
     const enc = new TextEncoder();
+    if (list.length === 12) {
+      try {
+        const wordlist = await this.getWordlist();
+        const indices = list.map(w => wordlist.indexOf(w));
+        if (indices.every(i => i >= 0)) {
+          const bitStr = indices.map(i => i.toString(2).padStart(11, '0')).join('');
+          const entropy = new Uint8Array(16);
+          for (let i = 0; i < 16; i++) entropy[i] = parseInt(bitStr.slice(i * 8, i * 8 + 8), 2);
+          const hashDigest = await this.sha256(new Uint8Array([...enc.encode('financ-hash-v1:'), ...entropy]));
+          const rawHash = this.bitsOf(hashDigest).slice(0, 60).match(/.{5}/g).map(b => this.HASH_ALPHABET[parseInt(b, 2)]).join('');
+          return rawHash.match(/.{4}/g).join('-');
+        }
+      } catch (_) {}
+    }
+    const str = list.join(' ');
     const digest = await this.sha256(enc.encode('financ-hash-v1:' + str));
     const rawHash = this.bitsOf(digest).slice(0, 60).match(/.{5}/g).map(b => this.HASH_ALPHABET[parseInt(b, 2)]).join('');
     return rawHash.match(/.{4}/g).join('-');

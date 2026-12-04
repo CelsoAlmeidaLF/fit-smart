@@ -1,4 +1,4 @@
-const VERSAO = 'fit-v1.8.0-20261204';
+const VERSAO = 'fit-v1.8.1-20261204';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -91,9 +91,22 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => { const c = r.clone(); caches.open(VERSAO).then(x => x.put('./index.html', c)); return r; })
-      .catch(() => caches.match('./index.html')));
+    const reqUrl = new URL(req.url);
+    const isRootNav = reqUrl.pathname === '/' || reqUrl.pathname.endsWith('/') || reqUrl.pathname.endsWith('/index.html');
+    e.respondWith(fetch(req).then(r => {
+      if (r && r.ok && r.status === 200) {
+        const c = r.clone();
+        caches.open(VERSAO).then(x => x.put(isRootNav ? './index.html' : req, c));
+      }
+      return r;
+    }).catch(() => caches.match(isRootNav ? './index.html' : req).then(m => m || caches.match('./index.html'))));
     return;
   }
-  e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => { const c = res.clone(); caches.open(VERSAO).then(x => x.put(req, c)); return res; })));
+  e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => {
+    if (res && res.ok && res.status === 200 && res.type === 'basic') {
+      const c = res.clone();
+      caches.open(VERSAO).then(x => x.put(req, c));
+    }
+    return res;
+  })));
 });

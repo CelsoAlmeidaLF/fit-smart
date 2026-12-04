@@ -6,13 +6,29 @@
 export const PIN_ITERATIONS = 600000;
 export const PIN_PREFIX = 'pbkdf2-sha256';
 
-export const bytesToBase64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+export const PIN_MIN_ITERATIONS = 1000;
+export const PIN_MAX_ITERATIONS = 1500000;
+
+export const bytesToBase64 = buf => {
+  const bytes = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let binary = '';
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+};
 export const base64ToBytes = txt => Uint8Array.from(atob(txt), c => c.charCodeAt(0));
 
 export function safeEqual(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const maxLen = Math.max(a.length, b.length);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < maxLen; i++) {
+    const ca = i < a.length ? a.charCodeAt(i) : 0;
+    const cb = i < b.length ? b.charCodeAt(i) : 0;
+    diff |= ca ^ cb;
+  }
   return diff === 0;
 }
 
@@ -40,13 +56,25 @@ export class PinCryptoCore {
     if (!globalThis.crypto || !crypto.subtle) {
       throw new Error('WebCrypto indisponível (abra o app por HTTPS ou localhost).');
     }
+    if (!this.isValidPinFormat(pin)) {
+      throw new Error('Formato de PIN inválido (use de 4 a 6 dígitos).');
+    }
+    const iters = Math.trunc(Number(iterations));
+    if (!Number.isFinite(iters) || iters < 1000 || iters > PIN_MAX_ITERATIONS) {
+      throw new Error('Número de iterações PBKDF2 fora dos limites permitidos.');
+    }
     const salt = crypto.getRandomValues(new Uint8Array(16));
-    const bits = await derivePinBits(pin, salt, iterations);
-    return `${PIN_PREFIX}$${iterations}$${bytesToBase64(salt)}$${bytesToBase64(bits)}`;
+    const bits = await derivePinBits(pin, salt, iters);
+    return `${PIN_PREFIX}$${iters}$${bytesToBase64(salt)}$${bytesToBase64(bits)}`;
   }
 
   static isLegacyPinRecord(stored) {
-    return typeof stored === 'string' && stored.length > 0 && !stored.startsWith(PIN_PREFIX + '$');
+    if (typeof stored !== 'string' || !stored) return false;
+    if (!stored.startsWith(PIN_PREFIX + '$')) return true;
+    const parts = stored.split('$');
+    if (parts.length !== 4) return true;
+    const iters = Number(parts[1]);
+    return !Number.isFinite(iters) || iters < PIN_MIN_ITERATIONS;
   }
 
   /**
@@ -59,10 +87,16 @@ export class PinCryptoCore {
     if (typeof stored !== 'string' || !stored) return false;
     if (stored.startsWith(PIN_PREFIX + '$')) {
       try {
-        const [, it, saltB64, hashB64] = stored.split('$');
+        const parts = stored.split('$');
+        if (parts.length !== 4) return false;
+        const [, it, saltB64, hashB64] = parts;
         const iterations = Number(it);
-        if (!(iterations >= 1000 && iterations <= 5000000) || !saltB64 || !hashB64) return false;
-        const bits = await derivePinBits(pin, base64ToBytes(saltB64), iterations);
+        if (!Number.isInteger(iterations) || iterations < 1000 || iterations > PIN_MAX_ITERATIONS || !saltB64 || !hashB64) {
+          return false;
+        }
+        const salt = base64ToBytes(saltB64);
+        if (salt.length < 8) return false;
+        const bits = await derivePinBits(pin, salt, iterations);
         return safeEqual(bytesToBase64(bits), hashB64);
       } catch (e) {
         return false;

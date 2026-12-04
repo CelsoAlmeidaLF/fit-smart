@@ -78,8 +78,16 @@ export class BmrTdeeCalculatorModel {
 
   static calculateAge(birthDateString, now = new Date()) {
     if (!birthDateString) return 30; // fallback padrão
-    const b = new Date(birthDateString);
-    if (isNaN(b.getTime())) return 30;
+    const mIso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(birthDateString).trim());
+    let b;
+    if (mIso) {
+      const y = Number(mIso[1]), mo = Number(mIso[2]), da = Number(mIso[3]);
+      b = new Date(y, mo - 1, da);
+      if (b.getFullYear() !== y || b.getMonth() !== mo - 1 || b.getDate() !== da) return 30;
+    } else {
+      b = new Date(birthDateString);
+      if (isNaN(b.getTime())) return 30;
+    }
     let age = now.getFullYear() - b.getFullYear();
     const m = now.getMonth() - b.getMonth();
     if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age--;

@@ -1,5 +1,21 @@
 # Changelog — Fit Smart
 
+## [1.8.1] - 2026-12-04
+### Segurança & Hardening
+- **Bypass de recuperação de PIN corrigido (`SecurityRecoveryService`):** validação BIP39 agora exige checksum + correspondência criptográfica com `seedHash` quando `seedWords` está ausente; geração de semente em `#bWords` movida para após confirmação do PIN.
+- **Content-Security-Policy (CSP):** adicionada diretiva restritiva em `index.html` bloqueando `object-src` e scripts inline arbitrários.
+- **XSS & Prototype Pollution:** escape rigoroso em campos numéricos/importados, remoção de `data:image/svg+xml` e URLs protocol-relative em `HtmlSanitizer.safeUrl`, escape em `FinancIcons.svg` e `FormatUtils.escapeHtml`, e filtro contra `__proto__`/`constructor`/`prototype` na importação JSON e `VaultCipher`.
+- **Sanitização PII (`stk-pkt-pii-sanitizer.js`):** corrigida regex invertida que vazava o valor do segredo em logs.
+- **Auto-bloqueio de 2 minutos (`AppController`):** implementado bloqueio automático ao retornar de segundo plano após 120s.
+- **Núcleo `stk-fit-core` v1.0.1:** `bytesToBase64` em chunks (sem stack overflow > 64KB), checksum obrigatório em `CrossAppSyncEnvelope`, limites PBKDF2 em `VaultCipher`, serialização contra TOCTOU e lockout em `PinGuardService`, correção de race condition em `WakeLockManager` e `ResilientTimerCore`.
+
+### Corrigido
+- **Apagar todos os dados (LGPD):** `wipeAllData()` limpa simultaneamente `localStorage` e `IndexedDbVaultStore` mediante confirmação de PIN.
+- **`BottomSheet` & Cofre:** suporte a callback `onClose` (liberando timer/WakeLock ao fechar ficha) e `dismissible: false` no desbloqueio do cofre.
+- **Persistência & Sync Cross-App:** fila serializada no IndexedDB (`flushVault`), `loadState()` imutável por clone, bloqueio de sobrescrita com cofre travado, exportação completa de treinos e persistência de peso recebido.
+- **Regras de Negócio & Datas:** atualização de `_today` na virada da meia-noite, correção de `kcalDe(met, 0)` (retorna `0` em vez de 45 min), validação de calendário real (`2026-02-31` rejeitado) e idade local em `BmrTdeeCalculatorModel`, migração de `hcarga` ao renomear exercício e limpeza de `semana` ao excluir ficha.
+- **Service Worker (`sw.js`):** impede sobrescrita de `./index.html` por páginas auxiliares e evita cachear respostas HTTP de erro.
+
 ## [1.7.2] - 2026-12-03
 ### Corrigido
 - **Campos de edição nos tokens do Design System Fit (`styles.css` + `sheetEditFicha`):** estilização canônica (`.form input`, `.form select` com seta SVG e ellipsis, `.ex-row input`, `.ex-row .rm-ex` e `.sheet-actions`) eliminando inputs nativos sem estilo, texto cortado no select de intensidade e desalinhamento de altura entre Salvar e Excluir.

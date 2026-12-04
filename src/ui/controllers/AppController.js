@@ -34,6 +34,8 @@ export class AppController {
     this._today = FormatUtils.getTodayIso();
     this._views = ['inicio', 'peso', 'diario', 'treino', 'config', 'cadastros'];
     this._activeDia = this._today;
+    this._hiddenAt = null;
+    this._autoLockMs = 2 * 60 * 1000;
 
     this._dash = new DashboardViewController(this);
     this._weight = new WeightViewController(this);
@@ -96,6 +98,28 @@ export class AppController {
 
   _bindGlobalEvents() {
     window.addEventListener('hashchange', () => this.handleRoute());
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') {
+        this._hiddenAt = Date.now();
+        return;
+      }
+      const nowIso = FormatUtils.getTodayIso();
+      if (nowIso !== this._today) {
+        const wasOnToday = this._activeDia === this._today;
+        this._today = nowIso;
+        if (wasOnToday) this._activeDia = nowIso;
+        this.renderAll();
+      }
+      if (this._hiddenAt && Date.now() - this._hiddenAt >= this._autoLockMs) {
+        const st = this.getState();
+        if (st && st.pin && st.lock !== false && this._unlocked) {
+          this._unlocked = false;
+          this.checkAppLock();
+        }
+      }
+      this._hiddenAt = null;
+    });
 
     document.querySelectorAll('nav a[data-v]').forEach(a => {
       a.addEventListener('click', () => {

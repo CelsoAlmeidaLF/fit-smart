@@ -26,7 +26,11 @@ export class WeightModel {
   /** Data ISO válida (AAAA-MM-DD) e não futura. */
   static validateDate(iso, todayIso) {
     const txt = String(iso || '');
-    const real = /^\d{4}-\d{2}-\d{2}$/.test(txt) && !Number.isNaN(new Date(txt + 'T12:00:00').getTime());
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(txt);
+    if (!m) return { ok: false, error: 'Informe uma data válida.' };
+    const y = Number(m[1]), mo = Number(m[2]), da = Number(m[3]);
+    const dt = new Date(y, mo - 1, da);
+    const real = dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === da;
     if (!real) return { ok: false, error: 'Informe uma data válida.' };
     if (todayIso && txt > todayIso) return { ok: false, error: 'A data não pode estar no futuro.' };
     return { ok: true, d: txt };

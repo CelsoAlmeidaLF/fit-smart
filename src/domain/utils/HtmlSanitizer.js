@@ -60,12 +60,13 @@ export class HtmlSanitizer {
     return out;
   }
 
-  /** Sanitiza URLs para bloquear protocolos perigosos (`javascript:`, `data:text/html`, `vbscript:`). */
+  /** Sanitiza URLs para bloquear protocolos perigosos (`javascript:`, `data:text/html`, `data:image/svg+xml`, `vbscript:`, `//evil`). */
   static safeUrl(url) {
     const clean = String(url ?? '').trim();
-    if (!clean) return '#';
-    if (/^(https?:|mailto:|tel:|\/|\.\/|#)/i.test(clean)) return clean;
-    if (/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,/i.test(clean)) return clean;
+    if (!clean || /[\u0000-\u001F\u007F"'<>]/.test(clean)) return '#';
+    if (clean.startsWith('//')) return '#';
+    if (/^(https?:|mailto:|tel:|\/(?!\/)|\.\/|#)/i.test(clean)) return clean;
+    if (/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(clean)) return clean;
     return '#';
   }
 }

@@ -65,7 +65,7 @@ export class WorkoutViewController {
           `<div class="grp"><span>${d === today ? 'Hoje' : escapeHtml(FormatUtils.formatDateBr(d))}</span></div><div class="glass list">${g[d]
             .map(
               t =>
-                `<div class="it">${this._app.ico(icoTreino(t))}<div class="t"><b>${escapeHtml(t.tipo || 'Treino')}</b><small class="num">${t.min || 0} min</small></div><span class="v num">${nf(t.kcal || 0)} kcal</span><button type="button" class="del" data-del="treinos:${escapeHtml(t.id)}" aria-label="Apagar">${ico('x', 22)}</button></div>`
+                `<div class="it">${this._app.ico(icoTreino(t))}<div class="t"><b>${escapeHtml(t.tipo || 'Treino')}</b><small class="num">${Math.max(0, Number(t.min) || 0)} min</small></div><span class="v num">${nf(t.kcal || 0)} kcal</span><button type="button" class="del" data-del="treinos:${escapeHtml(t.id)}" aria-label="Apagar">${ico('x', 22)}</button></div>`
             )
             .join('')}</div>`
       )
@@ -89,7 +89,9 @@ export class WorkoutViewController {
 
   kcalDe(met, min) {
     const peso = this._app._workout.getCurrentWeight();
-    return Math.round(((met || 3.5) * peso * (min || 45)) / 60);
+    const m = min === null || min === undefined || min === '' ? 45 : Number(min);
+    if (!Number.isFinite(m) || m <= 0) return 0;
+    return Math.round(((Number(met) || 3.5) * peso * m) / 60);
   }
 
   treinoFeito(d) {
@@ -159,7 +161,7 @@ export class WorkoutViewController {
   ${
     fichas
       .map(
-        ([k, F]) => `<details class="glass acc"><summary>${this._app.ico('dumb')}<div class="t"><b>${escapeHtml(F.nome)}</b><small class="num">${F.ex.length} exercícios · ${F.min} min · ~${nf(this.kcalDe(F.met, F.min))} kcal</small></div>${ico('chevron-down', 22, 'chev')}</summary>
+        ([k, F]) => `<details class="glass acc"><summary>${this._app.ico('dumb')}<div class="t"><b>${escapeHtml(F.nome)}</b><small class="num">${(F.ex || []).length} exercícios · ${Math.max(0, Number(F.min) || 0)} min · ~${nf(this.kcalDe(F.met, F.min))} kcal</small></div>${ico('chevron-down', 22, 'chev')}</summary>
     <div class="bd">${F.ex.map(e => `<div class="xr"><b style="font-weight:500">${escapeHtml(e.n)}</b><span class="num">${escapeHtml(e.sr)}</span>${cargas[e.n] ? `<small class="num">Última carga: ${nf(cargas[e.n], 1)} kg</small>` : ''}</div>`).join('')}
     <div style="padding:10px 14px 0;display:flex;gap:8px"><button type="button" class="btn pri sm flex1" data-go="f:${escapeHtml(k)}">Usar ficha hoje</button><button type="button" class="btn sec sm" style="width:auto;padding:0 14px" data-edf="${escapeHtml(k)}">Editar</button></div></div></details>`
       )
@@ -599,7 +601,7 @@ export class WorkoutViewController {
         <div class="two">
           <div class="f">
             <label for="fMinFicha">Duração padrão (min)</label>
-            <input id="fMinFicha" type="number" min="10" max="180" value="${F.min || 50}" required>
+            <input id="fMinFicha" type="number" min="10" max="180" value="${Math.max(10, Math.min(180, Number(F.min) || 50))}" required>
           </div>
           <div class="f">
             <label for="fMetFicha">Intensidade</label>
@@ -657,8 +659,13 @@ export class WorkoutViewController {
     const delBtn = document.querySelector('#bDelFicha');
     if (delBtn) {
       delBtn.onclick = () => {
-        delete this._app.getState().fichas[k];
-        this._app.save();
+        const res = this._app.commit(d => {
+          if (d.fichas) delete d.fichas[k];
+          if (Array.isArray(d.semana)) {
+            d.semana = d.semana.map(dia => (dia && dia.t === 'f' && dia.id === k ? { t: 'des' } : dia));
+          }
+        });
+        if (!res.ok) return;
         this._app._sheet.close();
         this._app.renderAll();
         this._app._toast.show('Ficha excluída.');

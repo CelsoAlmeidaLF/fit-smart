@@ -80,7 +80,7 @@ if (!arrayMatch) {
 const currentEntries = [...arrayMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
 const currentSet = new Set(currentEntries);
 const missing = expectedFiles.filter(f => !currentSet.has(f));
-const stale = currentEntries.filter(f => f !== './' && !fs.existsSync(path.join(APP_ROOT, f.slice(2))));
+const stale = currentEntries.filter(f => f !== './' && !fs.existsSync(path.join(APP_ROOT, f.replace(/^\.\//, ''))));
 const versionOk = `${cachePrefix}${currentVersionTag}`.startsWith(expectedPrefix);
 
 if (CHECK_ONLY) {

@@ -11,7 +11,7 @@ export class MuscleRecoveryModel {
 
   static STATUS_ICONS = {
     ok: 'check',
-    warn: 'clock',
+    warn: 'hourglass',
     bad: 'moon',
     new: 'minus'
   };
@@ -123,6 +123,7 @@ export class MuscleRecoveryModel {
 
   /** Foto própria do músculo; se não houver, ícone regional; nunca desenho por código */
   static getMuscleImage(muscle) {
+    if (!muscle || !muscle.id) return null;
     return this.getMuscleIconPath(muscle.id) || this.getRegionalIconPath(muscle);
   }
 
@@ -143,11 +144,25 @@ export class MuscleRecoveryModel {
     const fatigue = {};
 
     for (const w of workouts) {
-      const volume = {};
+      if (!w || typeof w !== 'object') continue;
+      const rawTime = w.timestamp ?? w.t;
+      let wTime = Number(rawTime);
+      if (!Number.isFinite(wTime) || wTime <= 0) {
+        if (typeof rawTime === 'string') {
+          const parsed = Date.parse(rawTime);
+          wTime = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+        } else {
+          wTime = 0;
+        }
+      }
+      if (!wTime) continue;
+
+      const volume = Object.create(null);
       const exList = w.exercises || w.ex || [];
 
       exList.forEach(e => {
-        const setsCount = (e.sets || []).length;
+        if (!e) return;
+        const setsCount = Array.isArray(e.sets) ? e.sets.length : (Number.isFinite(Number(e.sets)) ? Math.max(0, Number(e.sets)) : 0);
         if (!setsCount) return;
 
         const pMuscle = e.primaryMuscleId || e.m;
@@ -157,27 +172,37 @@ export class MuscleRecoveryModel {
 
         const secMuscles = e.secondaryMuscleIds || e.sec || [];
         secMuscles.forEach(x => {
-          volume[x] = (volume[x] || 0) + setsCount * 0.5; // Sinérgicos recebem 50% de volume
+          if (x) volume[x] = (volume[x] || 0) + setsCount * 0.5; // Sinérgicos recebem 50% de volume
         });
       });
 
-      const wTime = Number(w.timestamp || w.t) || Date.now();
-
-      for (const id in volume) {
-        const muscle = musclesById[id];
+      for (const id of Object.keys(volume)) {
+        const muscle = Object.prototype.hasOwnProperty.call(musclesById, id) ? musclesById[id] : null;
         if (!muscle) continue;
 
-        const baseHours = customRecoveryHours[id] || muscle.h || muscle.recoveryHours || 48;
+        const rawCustom = Object.prototype.hasOwnProperty.call(customRecoveryHours, id) ? Number(customRecoveryHours[id]) : NaN;
+        const baseHours = Number.isFinite(rawCustom) && rawCustom >= 1
+          ? rawCustom
+          : (muscle.h || muscle.recoveryHours || 48);
         // Fator de escala volumétrica: entre 0.6x (baixo volume) e 1.4x (alto volume)
         const scaleFactor = Math.max(0.6, Math.min(1.4, 0.45 + 0.18 * volume[id]));
         const recoveryEnd = wTime + baseHours * 3600 * 1000 * scaleFactor;
 
-        if (!fatigue[id] || recoveryEnd > fatigue[id].end) {
+        if (!fatigue[id]) {
           fatigue[id] = {
             timestamp: wTime,
             end: recoveryEnd,
             volume: volume[id]
           };
+        } else {
+          const isNewerWorkout = wTime >= fatigue[id].timestamp;
+          if (recoveryEnd > fatigue[id].end) {
+            fatigue[id].end = recoveryEnd;
+          }
+          if (isNewerWorkout) {
+            fatigue[id].timestamp = wTime;
+            fatigue[id].volume = volume[id];
+          }
         }
       }
     }
@@ -194,14 +219,15 @@ export class MuscleRecoveryModel {
 
     // Verificar se override expirou ou foi superado por novo treino
     if (override) {
-      if ((fatigue && fatigue.timestamp > override.t) || (override.ate && now > override.ate)) {
+      const overrideAt = Number(override.t) || 0;
+      if ((fatigue && fatigue.timestamp > overrideAt) || (override.ate && now > override.ate)) {
         // Expirou
       } else {
         const remainingHours = override.ate ? Math.max(1, Math.ceil((override.ate - now) / 3600000)) : null;
         return {
           key: override.k,
           label: `${this.STATUS_LABELS[override.k] || override.k} (ajustado${remainingHours ? ', ' + remainingHours + ' h' : ''})`,
-          percent: override.k === 'ok' ? 1.0 : override.k === 'warn' ? 0.75 : 0.25,
+          percent: override.k === 'ok' ? 1.0 : override.k === 'warn' ? 0.75 : override.k === 'new' ? 0 : 0.25,
           remainingHours,
           isManual: true,
           volume: fatigue && fatigue.volume
@@ -219,7 +245,7 @@ export class MuscleRecoveryModel {
     }
 
     const totalDuration = fatigue.end - fatigue.timestamp;
-    const progress = totalDuration > 0 ? 1 - left / totalDuration : 1;
+    const progress = totalDuration > 0 ? Math.max(0, Math.min(1, 1 - left / totalDuration)) : 1;
     const remainingHours = Math.ceil(left / 3600000);
 
     const isBad = progress < 0.5;
