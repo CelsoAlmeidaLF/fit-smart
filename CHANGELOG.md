@@ -1,5 +1,9 @@
 # Changelog — Fit Smart
 
+## [1.8.2] - 2026-12-04
+### Corrigido (`fix`)
+- **Responsividade multi-tela & Tokens (`styles.css` + `stk-fit-core` `tokens-base.css` v1.0.2):** breakpoints unificados (`<= 360px`, `>= 600px`, `>= 1024px`, `>= 1200px`) consumindo `--stk-container-*`, `--stk-nav-*`, `--stk-sheet-*` e `--stk-touch-min: 44px`; `.sheet` flutuante arredondada em monitores grandes (`>= 1200px`) e alvos mínimos de `44px` em `.del`, `.mi .del` e `.btn.sm`.
+
 ## [1.8.1] - 2026-12-04
 ### Segurança & Hardening
 - **Bypass de recuperação de PIN corrigido (`SecurityRecoveryService`):** validação BIP39 agora exige checksum + correspondência criptográfica com `seedHash` quando `seedWords` está ausente; geração de semente em `#bWords` movida para após confirmação do PIN.

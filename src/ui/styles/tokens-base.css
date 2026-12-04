@@ -22,6 +22,17 @@
   --stk-shadow-elevated: 0 16px 38px -18px rgba(15, 42, 74, 0.36), 0 2px 6px -2px rgba(15, 42, 74, 0.08);
   --stk-shadow-nav: 0 18px 42px -14px rgba(12, 36, 70, 0.34), 0 2px 8px -2px rgba(12, 36, 70, 0.12);
   --stk-tabular: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Responsividade & Acessibilidade Multi-Tela (Mobile / Tablet / Notebook / Monitor Grande >1200px) */
+  --stk-touch-min: 44px;
+  --stk-container-mobile: 480px;
+  --stk-container-tablet: 760px;
+  --stk-container-notebook: 1040px;
+  --stk-container-large: 1200px;
+  --stk-nav-tablet: 560px;
+  --stk-nav-desktop: 640px;
+  --stk-sheet-tablet: 640px;
+  --stk-sheet-desktop: 760px;
 }
 
 [data-theme="dark"],
