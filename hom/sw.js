@@ -1,4 +1,4 @@
-const VERSAO = 'homfit-v1.9.1-20261208';
+const VERSAO = 'homfit-v1.9.2-20261208';
 const ARQUIVOS = [
   './',
   './index.html',
