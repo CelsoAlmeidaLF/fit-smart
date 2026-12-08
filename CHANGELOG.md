@@ -1,5 +1,9 @@
 # Changelog — Fit Smart
 
+## [1.10.2] - 2026-12-08
+### Corrigido (`fix`)
+- **Blindagem contra deadlock de atualização do Service Worker (`Program.js` + `sw.js`):** `registerServiceWorker()` agora executa no topo de `Program.start()` (antes do boot da UI) e ativos `.js/.css/.html` usam estratégia *network-first* com fallback offline para o cache `VERSAO`, eliminando mismatch entre HTML novo e módulos antigos em cache.
+
 ## [1.10.1] - 2026-12-08
 ### Corrigido (`fix`)
 - **Erro de runtime em `renderInicio()` (`FoodEntryModel.defaultRef` + `DashboardViewController`):** adicionados valores padrão seguros em `FoodEntryModel.defaultRef(hour, refs)` e passagem explícita de `(new Date().getHours(), DiaryShortcutsModel.REFEICOES)` em `DashboardViewController`, corrigindo `TypeError: Cannot read properties of undefined (reading '3')` que interrompia a renderização da tela Início na `v1.10.0`.

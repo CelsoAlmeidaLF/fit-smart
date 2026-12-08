@@ -43,18 +43,18 @@ export class Program {
   async start() {
     console.info('[Fit Smart] Aplicação inicializada com arquitetura hexagonal canônica.');
     if (typeof window !== 'undefined') {
+      // Registra o Service Worker antes do boot da UI para que hotfixes sempre destravem versões antigas em cache
+      this.registerServiceWorker();
       try {
         const hydration = await this.storageAdapter.hydrateFromIndexedDb();
         if (hydration && hydration.locked) {
           this._promptVaultUnlock();
-          this.registerServiceWorker();
           return;
         }
       } catch (err) {
         console.warn('[Fit Smart] Hidratação IndexedDB ignorada:', err);
       }
       this.appController.init();
-      this.registerServiceWorker();
     }
   }
 

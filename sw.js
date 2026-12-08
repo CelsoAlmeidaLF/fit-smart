@@ -1,4 +1,4 @@
-const VERSAO = 'fit-v1.10.1-20261208';
+const VERSAO = 'fit-v1.10.2-20261208';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -111,6 +111,21 @@ self.addEventListener('fetch', e => {
       }
       return r;
     }).catch(() => caches.open(VERSAO).then(c => c.match(isRootNav ? './index.html' : req).then(m => m || c.match('./index.html')))));
+    return;
+  }
+  const isCodeAsset = /\.(?:js|mjs|css|html)$/i.test(new URL(req.url).pathname);
+  if (isCodeAsset) {
+    e.respondWith(
+      fetch(req, { cache: 'no-store' })
+        .then(res => {
+          if (res && res.ok && res.status === 200 && res.type === 'basic') {
+            const c = res.clone();
+            caches.open(VERSAO).then(cache => cache.put(req, c));
+          }
+          return res;
+        })
+        .catch(() => caches.open(VERSAO).then(cache => cache.match(req)))
+    );
     return;
   }
   e.respondWith(caches.open(VERSAO).then(cache => cache.match(req).then(r => r || fetch(req).then(res => {
