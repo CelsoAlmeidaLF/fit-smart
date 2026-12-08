@@ -1,5 +1,10 @@
 # Changelog — Fit Smart
 
+## [1.9.0] - 2026-12-08
+### Adicionado (`feat`)
+- **10 Temas de Design System + Seletor em Configurações (`stk-fit-core` v1.1.0):** aplicação completa dos 10 Design Systems inspirados nos líderes globais de Fitness/Nutrição/Esportes e Adobe Spectrum 2 (`01 Kinetic Endurance`, `02 Biometric Stealth`, `03 Iron Hypertrophy`, `04 Circadian Aura`, `05 Volt Studio HIIT`, `06 Macro Precision`, `07 Watts HUD Virtual`, `08 Alpine Expedition`, `09 Atelier Luxe`, `10 Spectrum Emerald`) além do `00 Aero Blue (Padrão)`.
+- **Galeria interativa em `Configurações › Aparência` (`#dsThemeGalleryHost` + `ThemePickerRenderer` + `SettingsModel`):** permite alternar em tempo real o Design System do app em modo Claro, Escuro ou Automático, atualizando tokens CSS, geometria de cartões/botões, `<meta name="theme-color">` e gradientes SVG (`#gRing`), com persistência Local-First em `state.dsTheme`.
+
 ## [1.8.3] - 2026-12-04
 ### Corrigido (`fix`)
 - **Persistência de tela, sub-abas, dia ativo, filtros e rolagem no reload (`F5`):** URLs com sub-rota (`#peso/*`, `#diario/*`, `#treino/*`, `#cadastros/*`) + `sessionStorage` (`fit_smart_ui_v1`) preservam todas as sub-abas internas (IMC, Cardápio, Fichas, Evolução, Mapa Muscular, Histórico, Cadastros), data selecionada no Diário, período do gráfico, posição de rolagem (`scrollY`) e sessão desbloqueada na mesma aba dentro de `_autoLockMs`.

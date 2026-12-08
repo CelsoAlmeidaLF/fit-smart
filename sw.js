@@ -1,4 +1,4 @@
-const VERSAO = 'fit-v1.8.4-20261204';
+const VERSAO = 'fit-v1.9.0-20261208';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -28,6 +28,7 @@ const ARQUIVOS = [
   './src/domain/catalogs/musculos_completo.json',
   './src/domain/models/BmrTdeeCalculatorModel.js',
   './src/domain/models/CadastroListModel.js',
+  './src/domain/models/DesignSystemThemeCatalog.js',
   './src/domain/models/DiaryShortcutsModel.js',
   './src/domain/models/FoodEntryModel.js',
   './src/domain/models/HydrationModel.js',
@@ -62,6 +63,7 @@ const ARQUIVOS = [
   './src/ui/components/BottomSheet.js',
   './src/ui/components/MuscleFigureRenderer.js',
   './src/ui/components/PinPad.js',
+  './src/ui/components/ThemePickerRenderer.js',
   './src/ui/components/Toast.js',
   './src/ui/controllers/AppController.js',
   './src/ui/controllers/CadastrosController.js',
@@ -72,6 +74,7 @@ const ARQUIVOS = [
   './src/ui/controllers/UiSessionStore.js',
   './src/ui/controllers/WeightViewController.js',
   './src/ui/controllers/WorkoutViewController.js',
+  './src/ui/styles/design-system-themes.css',
   './src/ui/styles/styles.css',
   './src/ui/styles/tokens-base.css'
 ];

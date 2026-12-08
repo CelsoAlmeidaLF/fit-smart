@@ -5,6 +5,7 @@ import { PinGuardService } from '../../application/services/PinGuardService.js';
 import { PinLockPolicy } from '../../domain/models/PinLockPolicy.js';
 import { SecurityRecoveryService } from '../../infrastructure/security/SecurityRecoveryService.js';
 import { PinPad } from '../components/PinPad.js';
+import { ThemePickerRenderer } from '../components/ThemePickerRenderer.js';
 import { escapeHtml } from '../../domain/utils/HtmlSanitizer.js';
 import { ico } from '../assets/IconNames.js';
 
@@ -185,6 +186,7 @@ export class SettingsViewController {
     setVal('#fTema', SettingsModel.normalizeMode(st.mode));
     setVal('#fHome', SettingsModel.normalizeHome(st.home));
     this.syncSegments();
+    this.renderThemeGallery();
     this.renderBiometrics();
     this._renderVaultAndCrossSyncControls();
 
@@ -205,6 +207,21 @@ export class SettingsViewController {
         .map(r => `<div class="it"><div class="t"><b>${escapeHtml(r[0])}</b></div><span class="v num">${escapeHtml(r[1])}</span></div>`)
         .join('');
     }
+  }
+
+  renderThemeGallery() {
+    const host = document.querySelector('#dsThemeGalleryHost');
+    if (!host) return;
+    const st = this._app.getState();
+    const prefersDark = !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const resolvedMode = SettingsModel.resolveTheme(st.mode, prefersDark);
+    host.innerHTML = ThemePickerRenderer.renderGalleryMarkup(st.dsTheme, resolvedMode);
+    ThemePickerRenderer.bindGalleryEvents(host, {
+      onSelect: (nextId, nextTheme) => {
+        this._app.setDesignTheme(nextId);
+        this._app._toast.show('Tema aplicado: ' + nextTheme.name);
+      }
+    });
   }
 
   /** Injeta controles de Cofre AES-256-GCM e Sync Cross-App caso existam containers no DOM. */

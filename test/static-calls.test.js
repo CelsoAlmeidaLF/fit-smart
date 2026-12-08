@@ -30,7 +30,9 @@ test('controllers só chamam métodos que existem', async () => {
     DiaryShortcutsModel: (await imp('src/domain/models/DiaryShortcutsModel.js')).DiaryShortcutsModel,
     CadastroListModel: (await imp('src/domain/models/CadastroListModel.js')).CadastroListModel,
     FoodEntryModel: (await imp('src/domain/models/FoodEntryModel.js')).FoodEntryModel,
-    HtmlSanitizer: (await imp('src/domain/utils/HtmlSanitizer.js')).HtmlSanitizer
+    HtmlSanitizer: (await imp('src/domain/utils/HtmlSanitizer.js')).HtmlSanitizer,
+    DesignSystemThemeCatalog: (await imp('src/domain/models/DesignSystemThemeCatalog.js')).DesignSystemThemeCatalog,
+    ThemePickerRenderer: (await imp('src/ui/components/ThemePickerRenderer.js')).ThemePickerRenderer
   };
   const AppController = (await imp('src/ui/controllers/AppController.js')).AppController;
   const Dash = (await imp('src/ui/controllers/DashboardViewController.js')).DashboardViewController;
