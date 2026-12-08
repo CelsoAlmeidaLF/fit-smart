@@ -1,5 +1,13 @@
 # Changelog — Fit Smart
 
+## [1.9.2] - 2026-12-08
+### Corrigido (`fix`)
+- **Redesign Mobile-Native de botões, controles e silhueta de smartphone (`stk-fit-core` v1.1.1):**
+  - Moldura de smartphone (`490px` centralizada com bordas `34px` em telas `>= 560px` e borda a borda no celular), eliminando o estiramento de botões para `1200px` em telas largas.
+  - Botões squircle nativos iOS/OneUI (`.btn` `border-radius: 16px`, `min-height: 50px`, feedback tátil `scale(0.97)`, `.btn.sm` e `.it .btn` calibrados) e conversão dos botões secundários de `Configurações` em células agrupadas alinhadas à esquerda com chevron SVG nativo.
+  - Correção do seletor `.qa.pri span` (preservando wrapper `.qa` transparente e estilizando apenas o tile squircle `58×58px`), remoção do azul hardcoded em modo escuro (`.segc`, `.seg`, `.tabs`, `.mini`, `.pp-k`) e indicador pílula na bottom navigation bar (`nav a.on span`).
+  - Substituição da grade web de temas por carrossel horizontal swipeable (`scroll-snap-type: x mandatory`) de mini-smartphones em `Configurações › Aparência`.
+
 ## [1.9.1] - 2026-12-08
 ### Corrigido (`fix`)
 - **Invalidação de cache `homfit-*` no Service Worker (`sw.js`):** limpeza explícita de caches `homfit-*` além de `fit-*` no `activate` e busca escopada `caches.open(VERSAO)` no `fetch`, impedindo que `caches.match` global servisse módulos JS/CSS da versão anterior em `/hom/`.

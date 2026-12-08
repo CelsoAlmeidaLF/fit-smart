@@ -2,19 +2,20 @@ import { DesignSystemThemeCatalog } from '../../domain/models/DesignSystemThemeC
 import { escapeHtml } from '../../domain/utils/HtmlSanitizer.js';
 
 /**
- * Componente Compartilhado de UI (SSOT — stk-fit-core):
- * Seletor Visual de Temas de Design System para a tela de Configurações
- * do Fit Força e do Fit Smart. Zero emojis (100% SVG vetorial), zero handlers inline.
+ * Componente Compartilhado de UI Mobile-Native (SSOT — stk-fit-core):
+ * Carrossel horizontal tátil (swipe com snap) de mini-telas de smartphone
+ * para seleção instantânea de Tema em Configurações (estilo nativo iOS / Android).
+ * Zero emojis (100% SVG vetorial), zero handlers inline.
  */
 export class ThemePickerRenderer {
   static CHECK_SVG =
-    '<svg class="fi fi-check" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+    '<svg class="fi fi-check" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
 
   static PALETTE_SVG =
-    '<svg class="fi fi-palette" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="7.8" r="1"/><circle cx="15.5" cy="10" r="1"/><circle cx="14.8" cy="14.5" r="1.3"/></svg>';
+    '<svg class="fi fi-palette" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1"/><circle cx="12" cy="7.8" r="1"/><circle cx="15.5" cy="10" r="1"/><circle cx="14.8" cy="14.5" r="1.3"/></svg>';
 
   /**
-   * Renderiza a galeria interativa dos 11 temas (00 Aero Padrão + 10 Design Systems).
+   * Renderiza o carrossel horizontal nativo de mini-smartphones para os 11 temas.
    */
   static renderGalleryMarkup(activeThemeId, resolvedMode = 'light') {
     const currentId = DesignSystemThemeCatalog.normalize(activeThemeId);
@@ -31,23 +32,26 @@ export class ThemePickerRenderer {
           data-ds-pick="${escapeHtml(t.id)}"
           aria-pressed="${isSelected}"
           aria-label="Aplicar tema ${escapeHtml(t.name)}">
-          <span class="ds-theme-mini" style="background:${escapeHtml(pal.bg)}">
-            <span class="ds-theme-mini-card" style="background:${escapeHtml(pal.surface)}">
-              <i class="ds-theme-mini-bar" style="background:${escapeHtml(pal.accent)}"></i>
-              <span class="ds-theme-mini-dots">
+          <span class="ds-phone-mock" style="background:${escapeHtml(pal.bg)}">
+            <i class="ds-phone-notch"></i>
+            <span class="ds-phone-hero" style="background:${escapeHtml(pal.surface)}">
+              <i class="ds-phone-ring" style="border-color:${escapeHtml(pal.accent)}"></i>
+              <span class="ds-phone-lines">
                 <i style="background:${escapeHtml(pal.accent2)}"></i>
-                <i style="background:${escapeHtml(pal.ok)}"></i>
+                <i style="background:${escapeHtml(pal.ok)};width:65%"></i>
               </span>
             </span>
+            <i class="ds-phone-cta" style="background:${escapeHtml(pal.accent)}"></i>
+            <span class="ds-phone-dock" style="background:${escapeHtml(pal.surface)}">
+              <i style="background:${escapeHtml(pal.accent)}"></i>
+              <i></i>
+              <i></i>
+            </span>
+            <span class="ds-theme-chk" aria-hidden="true">${this.CHECK_SVG}</span>
           </span>
           <span class="ds-theme-meta">
-            <span class="ds-theme-top">
-              <span class="ds-theme-num num">${escapeHtml(t.num)}</span>
-              <b class="ds-theme-name">${escapeHtml(t.name)}</b>
-              <span class="ds-theme-chk" aria-hidden="true">${this.CHECK_SVG}</span>
-            </span>
+            <b class="ds-theme-name">${escapeHtml(t.name)}</b>
             <small class="ds-theme-badge">${escapeHtml(t.badge)}</small>
-            <small class="ds-theme-sub">${escapeHtml(t.subtitle)}</small>
           </span>
         </button>`;
     }).join('');
@@ -55,23 +59,28 @@ export class ThemePickerRenderer {
     return `
       <div class="f ds-theme-picker-block">
         <div class="ds-theme-hdr">
-          <label class="ds-theme-lbl">${this.PALETTE_SVG}<span>Design System do aplicativo</span></label>
+          <label class="ds-theme-lbl">${this.PALETTE_SVG}<span>Tema do aplicativo</span></label>
           <span class="ds-theme-active-pill" id="dsActiveThemeBadge">${escapeHtml(currentTheme.num)} · ${escapeHtml(currentTheme.name)}</span>
         </div>
-        <div class="ds-theme-grid" role="group" aria-label="Escolher Design System do aplicativo">
+        <div class="ds-theme-grid" role="group" aria-label="Deslize para escolher o tema do aplicativo">
           ${cards}
         </div>
       </div>`;
   }
 
   /**
-   * Conecta os eventos de clique na galeria de temas sem atributos inline.
+   * Conecta os eventos de toque/clique no carrossel de temas e centraliza o item ativo.
    */
   static bindGalleryEvents(rootContainer, { onSelect }) {
     if (!rootContainer) return;
     const grid = rootContainer.querySelector('.ds-theme-grid');
     if (!grid || grid.dataset.dsBound === '1') return;
     grid.dataset.dsBound = '1';
+
+    const activeBtn = grid.querySelector('button.ds-theme-card.on');
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      try { activeBtn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'instant' }); } catch (_) {}
+    }
 
     grid.addEventListener('click', ev => {
       const btn = ev.target.closest('button[data-ds-pick]');
@@ -84,6 +93,10 @@ export class ThemePickerRenderer {
         b.classList.toggle('on', match);
         b.setAttribute('aria-pressed', String(match));
       });
+
+      if (typeof btn.scrollIntoView === 'function') {
+        try { btn.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }); } catch (_) {}
+      }
 
       const badge = rootContainer.querySelector('#dsActiveThemeBadge');
       if (badge) badge.textContent = `${nextTheme.num} · ${nextTheme.name}`;

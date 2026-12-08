@@ -1,14 +1,14 @@
 /* ==========================================================================
-   STK Fit Core — Tokens Base Compartilhados (Aero / Glassmorphism 2.0)
+   STK Fit Core — Tokens Base Compartilhados (Aero / Glassmorphism 2.0 Mobile-First)
    Fonte canônica: stk-fit-core/src/ui/styles/tokens-base.css
-   Otimizado para aceleração GPU (transform / opacity) e acessibilidade.
+   Silhueta ergonômica de aplicativo móvel nativo (480px–500px) + aceleração GPU.
    ========================================================================== */
 
 :root {
   --stk-blur: blur(18px) saturate(180%);
   --stk-blur-strong: blur(24px) saturate(190%);
   --stk-radius-card: 22px;
-  --stk-radius-control: 14px;
+  --stk-radius-control: 15px;
   --stk-radius-pill: 999px;
   --stk-ease-gpu: cubic-bezier(0.22, 1, 0.36, 1);
   --stk-transition-fast: 180ms var(--stk-ease-gpu);
@@ -23,16 +23,16 @@
   --stk-shadow-nav: 0 18px 42px -14px rgba(12, 36, 70, 0.34), 0 2px 8px -2px rgba(12, 36, 70, 0.12);
   --stk-tabular: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Responsividade & Acessibilidade Multi-Tela (Mobile / Tablet / Notebook / Monitor Grande >1200px) */
+  /* Proporção Canônica Mobile-App (Mantém ergonomia de smartphone em qualquer tela) */
   --stk-touch-min: 44px;
   --stk-container-mobile: 480px;
-  --stk-container-tablet: 760px;
-  --stk-container-notebook: 1040px;
-  --stk-container-large: 1200px;
-  --stk-nav-tablet: 560px;
-  --stk-nav-desktop: 640px;
-  --stk-sheet-tablet: 640px;
-  --stk-sheet-desktop: 760px;
+  --stk-container-tablet: 492px;
+  --stk-container-notebook: 500px;
+  --stk-container-large: 500px;
+  --stk-nav-tablet: 460px;
+  --stk-nav-desktop: 468px;
+  --stk-sheet-tablet: 500px;
+  --stk-sheet-desktop: 500px;
 }
 
 [data-theme="dark"],
