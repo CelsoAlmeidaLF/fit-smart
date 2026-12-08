@@ -2,6 +2,7 @@ import { FormatUtils } from '../../domain/utils/FormatUtils.js';
 import { BmrTdeeCalculatorModel } from '../../domain/models/BmrTdeeCalculatorModel.js';
 import { MilestoneModel } from '../../domain/models/MilestoneModel.js';
 import { DiaryShortcutsModel } from '../../domain/models/DiaryShortcutsModel.js';
+import { FoodEntryModel } from '../../domain/models/FoodEntryModel.js';
 import { CARD } from '../../domain/catalogs/WorkoutCatalog.js';
 import { escapeHtml } from '../../domain/utils/HtmlSanitizer.js';
 import { ico } from '../assets/IconNames.js';
@@ -15,15 +16,57 @@ export class DashboardViewController {
   }
 
   addWaterCup() {
+    this.addWaterCups(1);
+  }
+
+  addWaterCups(cups = 1) {
+    const qty = Math.max(1, Math.round(Number(cups) || 1));
     const st = this._app.getState();
     const today = this._app._today;
-    if (!st.agua) st.agua = {};
-    const cur = st.agua[today] || 0;
+    const prev = (st.agua && st.agua[today]) || 0;
     const max = ((st.perfil && st.perfil.agua) || 8) + 8;
-    st.agua[today] = Math.min(max, cur + 1);
-    this._app.save();
+    const next = Math.min(max, prev + qty);
+    const r = this._app.commit(d => {
+      d.agua = d.agua || {};
+      d.agua[today] = next;
+    });
+    if (!r.ok) return;
     this.renderInicio();
-    this._app._toast.show('+1 copo de água (250 ml)');
+    const ml = qty * 250;
+    this._app._toast.show(`+${ml} ml de água registrados`, () => {
+      this._app.commit(d => {
+        d.agua = d.agua || {};
+        d.agua[today] = prev;
+      });
+      this.renderInicio();
+    });
+  }
+
+  repeatYesterdayMeal(ref) {
+    const st = this._app.getState();
+    const today = this._app._today;
+    const target = ref || (DiaryShortcutsModel.pickYesterdayMeal(st.comidas, today, FoodEntryModel.defaultRef()) || {}).ref;
+    if (!target) {
+      this._app._toast.show('Nenhuma refeição registrada ontem para repetir.');
+      return;
+    }
+    const novos = DiaryShortcutsModel.copyFromPrevious(st.comidas, today, target, FormatUtils.generateUid);
+    if (!novos.length) {
+      this._app._toast.show('Nenhuma refeição registrada ontem para repetir.');
+      return;
+    }
+    const ids = novos.map(x => x.id);
+    const r = this._app.commit(d => {
+      d.comidas = [...(d.comidas || []), ...novos];
+    });
+    if (!r.ok) return;
+    this._app.renderAll();
+    this._app._toast.show(`${target} de ontem repetido`, () => {
+      this._app.commit(d => {
+        d.comidas = (d.comidas || []).filter(x => !ids.includes(x.id));
+      });
+      this._app.renderAll();
+    });
   }
 
   renderMarcos() {
@@ -144,6 +187,29 @@ export class DashboardViewController {
       ).join('');
     }
     set('#wTxt', `${w} de ${n} copos · ${nf(w * 0.25, 2)} L`);
+
+    const qBar = document.querySelector('#homeQuickBar');
+    if (qBar) {
+      const yMeal = DiaryShortcutsModel.pickYesterdayMeal(st.comidas, today, FoodEntryModel.defaultRef());
+      qBar.innerHTML = `
+        <button type="button" class="qpill qpill-water" data-qwater="1" aria-label="Adicionar 250 ml de água">${ico('droplet', 15)}<span>+250 ml</span></button>
+        <button type="button" class="qpill qpill-water" data-qwater="2" aria-label="Adicionar 500 ml de água">${ico('droplet', 15)}<span>+500 ml</span></button>
+        ${yMeal
+          ? `<button type="button" class="qpill qpill-meal" data-qrepeat="${escapeHtml(yMeal.ref)}" aria-label="Repetir ${escapeHtml(yMeal.ref)} de ontem">${ico('utensils', 15)}<span>Repetir ${escapeHtml(yMeal.ref)} (${nf(yMeal.kcal)} kcal)</span></button>`
+          : `<button type="button" class="qpill" data-qrepeat="" disabled aria-label="Sem refeição de ontem para repetir">${ico('utensils', 15)}<span>Repetir refeição de ontem</span></button>`}
+      `;
+      qBar.onclick = ev => {
+        const wb = ev.target.closest('[data-qwater]');
+        if (wb) {
+          this.addWaterCups(Number(wb.dataset.qwater));
+          return;
+        }
+        const rb = ev.target.closest('[data-qrepeat]');
+        if (rb && !rb.disabled) {
+          this.repeatYesterdayMeal(rb.dataset.qrepeat);
+        }
+      };
+    }
 
     const planoEl = document.querySelector('#hojePlano');
     if (planoEl) {

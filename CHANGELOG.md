@@ -1,5 +1,10 @@
 # Changelog — Fit Smart
 
+## [1.10.0] - 2026-12-08
+### Adicionado (`feat`)
+- **Média Móvel de 7 Dias no Gráfico de Peso (`WeightModel.movingAverage7d` + `smoothPath` + `WeightViewController`):** curva suavizada (Catmull-Rom → Bézier cúbica) sobreposta aos registros diários para filtrar variações de retenção hídrica, acompanhada de legenda interativa com tendência do período.
+- **Atalhos Rápidos no Início (`DashboardViewController` + `DiaryShortcutsModel.pickYesterdayMeal`):** barra de chips táteis `+250 ml` e `+500 ml` para registro instantâneo de água e botão de 1 toque **"Repetir [Refeição] de ontem"** selecionado automaticamente pelo horário atual, todos com opção **Desfazer** no Toast.
+
 ## [1.9.2] - 2026-12-08
 ### Corrigido (`fix`)
 - **Redesign Mobile-Native de botões, controles e silhueta de smartphone (`stk-fit-core` v1.1.1):**

@@ -47,6 +47,7 @@
       <button class="qa" data-add="treino"><span><svg class="fi fi-dumbbell" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/></svg></span>Treino</button>
       <button class="qa" id="qWater"><span><svg class="fi fi-droplet" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7"/></svg></span>Água</button>
     </div>
+    <div class="quick-pills" id="homeQuickBar" aria-label="Atalhos rápidos de água e refeição"></div>
     <div class="sec-h"><b>Hoje no plano</b><a class="link" href="#treino">Ver semana</a></div>
     <div class="glass list" id="hojePlano"></div>
     <div class="sec-h"><b>Calorias da semana</b><a class="link" href="#diario">Ver diário</a></div>
@@ -74,7 +75,7 @@
     <div class="tabs" data-for="hSeg" role="group" aria-label="Mostrar"><button type="button" data-v="peso" aria-pressed="true">Peso</button><button type="button" data-v="imc" aria-pressed="false">IMC</button></div><input type="hidden" id="hSeg" value="peso">
     <div id="hPeso">
       <div class="f" style="margin-bottom:12px"><label>Período</label><div class="segc" data-for="range" role="group"><button type="button" data-v="30" aria-pressed="false">30 dias</button><button type="button" data-v="90" aria-pressed="false">90 dias</button><button type="button" data-v="0" aria-pressed="true">Tudo</button></div><input type="hidden" id="range" value="0"></div>
-      <div class="glass pad"><div class="fig" id="fig"><svg id="chart"></svg></div></div>
+      <div class="glass pad"><div class="fig" id="fig"><svg id="chart"></svg></div><div class="chart-leg" id="chartLegend"></div></div>
       <div class="sec-h"><b>Registros</b><button class="link" data-add="peso">+ Registrar</button></div>
       <div class="glass list" id="pList"></div>
       <p class="note">Os registros servem para você acompanhar a evolução. Eles não substituem a avaliação médica: leve os números às suas consultas.</p>
@@ -218,7 +219,7 @@
     <div class="cfg-section" id="cfgSec-sobre">
       <div class="sec-h"><b>Sobre</b></div>
       <div class="glass list" style="margin-bottom:14px">
-        <div class="it"><div class="t"><b>Fit Systekna</b><small>Versão 1.9.2 · Nutrição, Saúde &amp; Treino</small></div></div>
+        <div class="it"><div class="t"><b>Fit Systekna</b><small>Versão 1.10.0 · Nutrição, Saúde &amp; Treino</small></div></div>
         <button class="row" id="bPriv"><div class="t"><b>Política de privacidade</b><small>Seus dados ficam só neste aparelho</small></div><svg class="fi fi-chevron-right go" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
         <div class="it"><div class="t"><b style="white-space:normal">Créditos</b><small style="white-space:normal">Ícones Lucide (ISC) · Ilustração anatômica js-rich-body-highlighter (MIT)</small></div></div>
       </div>

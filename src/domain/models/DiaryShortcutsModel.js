@@ -48,4 +48,19 @@ export class DiaryShortcutsModel {
     if (!fav || !Array.isArray(fav.it)) return [];
     return fav.it.map((x, i) => ({ id: uid() + i, d: day, ref: fav.ref, aid: x.aid || null, nome: x.nome, kcal: x.kcal }));
   }
+
+  /**
+   * Seleciona a refeição de ontem mais relevante para repetir hoje em 1 toque:
+   * prioriza `preferredRef` (ex.: refeição do horário atual); se não existir ontem, devolve a primeira disponível.
+   */
+  static pickYesterdayMeal(comidas, todayIso, preferredRef = '') {
+    const prev = DiaryShortcutsModel.previousDay(todayIso);
+    const meals = DiaryShortcutsModel.mealsOn(comidas, prev);
+    if (!meals.length) return null;
+    if (preferredRef) {
+      const match = meals.find(m => m.ref === preferredRef);
+      if (match) return match;
+    }
+    return meals[0];
+  }
 }
