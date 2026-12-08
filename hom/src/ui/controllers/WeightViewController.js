@@ -81,7 +81,8 @@ export class WeightViewController {
     const st = this._app.getState();
     const nf = (n, d = 0) => FormatUtils.formatNumber(n, d);
     const range = Number((document.querySelector('#range') || {}).value) || 0;
-    let P = (st.pesos || []).slice().sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+    const withMa = WeightModel.movingAverage7d(st.pesos || [], 7);
+    let P = withMa;
     if (range) {
       const c = new Date();
       c.setDate(c.getDate() - range);
@@ -89,11 +90,13 @@ export class WeightViewController {
       P = P.filter(x => x.d >= ci);
     }
     const meta = Number((st.perfil || {}).meta) || 0;
+    const legEl = document.querySelector('#chartLegend');
     if (!P.length) {
       s.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle">Sem registros no período</text>`;
+      if (legEl) legEl.innerHTML = '';
       return;
     }
-    const ks = P.map(x => x.kg).concat(meta || []);
+    const ks = P.map(x => x.kg).concat(P.map(x => x.avg), meta || []);
     const lo = Math.floor(Math.min(...ks) - 2);
     const hi = Math.ceil(Math.max(...ks) + 2);
     const t0 = new Date(P[0].d).getTime();
@@ -102,15 +105,28 @@ export class WeightViewController {
     const X = d => L + ((new Date(d).getTime() - t0) / (t1 - t0)) * (W - L - R);
     const Y = k => T + ((hi - k) / (hi - lo)) * (H - T - B);
     const pts = P.map(x => [P.length === 1 ? W / 2 : X(x.d), Y(x.kg)]);
+    const maPts = P.map(x => [P.length === 1 ? W / 2 : X(x.d), Y(x.avg)]);
     const line = pts.map((q, i) => (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join(' ');
+    const maLine = WeightModel.smoothPath(maPts);
     const area = line + ` L${pts[pts.length - 1][0]} ${H - B} L${pts[0][0]} ${H - B} Z`;
     const ticks = [lo, Math.round((lo + hi) / 2), hi];
-    s.innerHTML = `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3BA0EA" stop-opacity=".35"/><stop offset="1" stop-color="#3BA0EA" stop-opacity="0"/></linearGradient></defs>
+    s.innerHTML = `<defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".24"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
       ${ticks.map(t => `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${L - 6}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`).join('')}
       ${meta ? `<line x1="${L}" x2="${W - R}" y1="${Y(meta)}" y2="${Y(meta)}" stroke="var(--ok)" stroke-dasharray="5 5"/><text x="${W - R}" y="${Y(meta) - 6}" text-anchor="end" style="fill:var(--ok)">meta ${nf(meta, 1)}</text>` : ''}
-      <path d="${area}" fill="url(#ga)"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
-      ${W > 380 ? pts.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="3.5" fill="var(--accent)"/>`).join('') : `<circle cx="${pts[pts.length - 1][0]}" cy="${pts[pts.length - 1][1]}" r="4" fill="var(--accent)"/>`}
+      <path d="${area}" fill="url(#ga)"/>
+      <path d="${line}" fill="none" stroke="var(--accent)" stroke-opacity=".48" stroke-width="1.6" stroke-linejoin="round"/>
+      ${pts.map(q => `<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="2.8" fill="var(--accent)" fill-opacity=".62"/>`).join('')}
+      <path d="${maLine}" fill="none" stroke="var(--fire)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="${maPts[maPts.length - 1][0].toFixed(1)}" cy="${maPts[maPts.length - 1][1].toFixed(1)}" r="4.5" fill="var(--fire)" stroke="var(--surface-1, #fff)" stroke-width="1.5"/>
       <text x="${L}" y="${H - 6}">${escapeHtml(FormatUtils.formatDateBr(P[0].d).slice(0, 5))}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">${escapeHtml(FormatUtils.formatDateBr(P[P.length - 1].d).slice(0, 5))}</text>`;
+
+    if (legEl) {
+      const lastAvg = P[P.length - 1].avg;
+      const prevAvg = P.length > 1 ? P[0].avg : lastAvg;
+      const diff = Math.round((lastAvg - prevAvg) * 10) / 10;
+      const diffTxt = P.length > 1 ? ` (${diff > 0 ? '+' : ''}${nf(diff, 1)} kg)` : '';
+      legEl.innerHTML = `<span><i class="lg-dot"></i>Peso diário</span><span><i class="lg-ma"></i>Média móvel 7d: <b class="num">${nf(lastAvg, 1)} kg</b>${escapeHtml(diffTxt)}</span>`;
+    }
   }
 
   showSaude(sub) {
