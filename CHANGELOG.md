@@ -1,5 +1,9 @@
 # Changelog — Fit Smart
 
+## [1.9.1] - 2026-12-08
+### Corrigido (`fix`)
+- **Invalidação de cache `homfit-*` no Service Worker (`sw.js`):** limpeza explícita de caches `homfit-*` além de `fit-*` no `activate` e busca escopada `caches.open(VERSAO)` no `fetch`, impedindo que `caches.match` global servisse módulos JS/CSS da versão anterior em `/hom/`.
+
 ## [1.9.0] - 2026-12-08
 ### Adicionado (`feat`)
 - **10 Temas de Design System + Seletor em Configurações (`stk-fit-core` v1.1.0):** aplicação completa dos 10 Design Systems inspirados nos líderes globais de Fitness/Nutrição/Esportes e Adobe Spectrum 2 (`01 Kinetic Endurance`, `02 Biometric Stealth`, `03 Iron Hypertrophy`, `04 Circadian Aura`, `05 Volt Studio HIIT`, `06 Macro Precision`, `07 Watts HUD Virtual`, `08 Alpine Expedition`, `09 Atelier Luxe`, `10 Spectrum Emerald`) além do `00 Aero Blue (Padrão)`.
