@@ -30,7 +30,9 @@ export class FoodEntryModel {
   }
 
   /** Refeição sugerida pelo horário: café até 10h, almoço até 15h, lanche até 18h, jantar depois. */
-  static defaultRef(hour, refs) {
-    return hour < 10 ? refs[0] : hour < 15 ? refs[1] : hour < 18 ? refs[2] : refs[3];
+  static defaultRef(hour = new Date().getHours(), refs = ['Café da manhã', 'Almoço', 'Lanche', 'Jantar']) {
+    const h = Number.isFinite(Number(hour)) ? Number(hour) : new Date().getHours();
+    const list = Array.isArray(refs) && refs.length >= 4 ? refs : ['Café da manhã', 'Almoço', 'Lanche', 'Jantar'];
+    return h < 10 ? list[0] : h < 15 ? list[1] : h < 18 ? list[2] : list[3];
   }
 }
