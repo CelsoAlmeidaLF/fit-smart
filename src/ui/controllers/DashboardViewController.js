@@ -45,7 +45,8 @@ export class DashboardViewController {
   repeatYesterdayMeal(ref) {
     const st = this._app.getState();
     const today = this._app._today;
-    const target = ref || (DiaryShortcutsModel.pickYesterdayMeal(st.comidas, today, FoodEntryModel.defaultRef()) || {}).ref;
+    const defRef = FoodEntryModel.defaultRef(new Date().getHours(), DiaryShortcutsModel.REFEICOES);
+    const target = ref || (DiaryShortcutsModel.pickYesterdayMeal(st.comidas, today, defRef) || {}).ref;
     if (!target) {
       this._app._toast.show('Nenhuma refeição registrada ontem para repetir.');
       return;
@@ -190,7 +191,8 @@ export class DashboardViewController {
 
     const qBar = document.querySelector('#homeQuickBar');
     if (qBar) {
-      const yMeal = DiaryShortcutsModel.pickYesterdayMeal(st.comidas, today, FoodEntryModel.defaultRef());
+      const defRef = FoodEntryModel.defaultRef(new Date().getHours(), DiaryShortcutsModel.REFEICOES);
+      const yMeal = DiaryShortcutsModel.pickYesterdayMeal(st.comidas, today, defRef);
       qBar.innerHTML = `
         <button type="button" class="qpill qpill-water" data-qwater="1" aria-label="Adicionar 250 ml de água">${ico('droplet', 15)}<span>+250 ml</span></button>
         <button type="button" class="qpill qpill-water" data-qwater="2" aria-label="Adicionar 500 ml de água">${ico('droplet', 15)}<span>+500 ml</span></button>

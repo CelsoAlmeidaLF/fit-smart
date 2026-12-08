@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { WeightModel } from '../src/domain/models/WeightModel.js';
 import { DiaryShortcutsModel } from '../src/domain/models/DiaryShortcutsModel.js';
+import { FoodEntryModel } from '../src/domain/models/FoodEntryModel.js';
 
 test('WeightModel.movingAverage7d: suaviza picos de retenção hídrica na janela de 7 dias sem mutar entrada', () => {
   const input = [
@@ -56,4 +57,13 @@ test('Fit Smart index.html expõe #homeQuickBar e #chartLegend', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(html.includes('id="homeQuickBar"'));
   assert.ok(html.includes('id="chartLegend"'));
+});
+
+test('FoodEntryModel.defaultRef funciona com argumentos padrão (regressão v1.10.1)', () => {
+  const ref = FoodEntryModel.defaultRef();
+  assert.ok(DiaryShortcutsModel.REFEICOES.includes(ref));
+  assert.equal(FoodEntryModel.defaultRef(8, DiaryShortcutsModel.REFEICOES), 'Café da manhã');
+  assert.equal(FoodEntryModel.defaultRef(13, DiaryShortcutsModel.REFEICOES), 'Almoço');
+  assert.equal(FoodEntryModel.defaultRef(16, DiaryShortcutsModel.REFEICOES), 'Lanche');
+  assert.equal(FoodEntryModel.defaultRef(20, DiaryShortcutsModel.REFEICOES), 'Jantar');
 });

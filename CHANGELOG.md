@@ -1,5 +1,9 @@
 # Changelog — Fit Smart
 
+## [1.10.1] - 2026-12-08
+### Corrigido (`fix`)
+- **Erro de runtime em `renderInicio()` (`FoodEntryModel.defaultRef` + `DashboardViewController`):** adicionados valores padrão seguros em `FoodEntryModel.defaultRef(hour, refs)` e passagem explícita de `(new Date().getHours(), DiaryShortcutsModel.REFEICOES)` em `DashboardViewController`, corrigindo `TypeError: Cannot read properties of undefined (reading '3')` que interrompia a renderização da tela Início na `v1.10.0`.
+
 ## [1.10.0] - 2026-12-08
 ### Adicionado (`feat`)
 - **Média Móvel de 7 Dias no Gráfico de Peso (`WeightModel.movingAverage7d` + `smoothPath` + `WeightViewController`):** curva suavizada (Catmull-Rom → Bézier cúbica) sobreposta aos registros diários para filtrar variações de retenção hídrica, acompanhada de legenda interativa com tendência do período.
