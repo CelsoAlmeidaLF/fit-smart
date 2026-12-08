@@ -385,20 +385,28 @@ export class AppController {
     return ico(ic, 22);
   }
 
-  applyTheme(mode) {
+  applyTheme(mode, dsTheme = this._state.dsTheme) {
     const prefersDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
     const resolved = SettingsModel.resolveTheme(mode, prefersDark);
     const root = document.documentElement;
     root.dataset.mode = resolved;
     root.dataset.theme = resolved;
     root.classList.toggle('dark', resolved === 'dark');
-    const meta = document.querySelector('meta[name=theme-color]');
-    if (meta) meta.content = resolved === 'dark' ? '#0B1B33' : '#DCEBFA';
+    SettingsModel.applyDsTheme(dsTheme, resolved, document);
   }
 
   setThemeMode(mode) {
     const m = SettingsModel.normalizeMode(mode);
-    if (this.commit(d => { d.mode = m; }).ok) this.applyTheme(m);
+    if (this.commit(d => { d.mode = m; }).ok) {
+      this.applyTheme(m);
+      this._settings.renderThemeGallery();
+    }
+  }
+
+  setDesignTheme(themeId) {
+    const t = SettingsModel.normalizeDsTheme(themeId);
+    if (this.commit(d => { d.dsTheme = t; }).ok) this.applyTheme(this._state.mode, t);
+    return SettingsModel.getDsThemeById(t);
   }
 
   setHomeView(view) {
