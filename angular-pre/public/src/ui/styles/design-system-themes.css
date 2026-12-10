@@ -1,0 +1,820 @@
+/* ==========================================================================
+   STK Fit Core — Design System Themes & Mobile-Native UI Engine (SSOT)
+   1. Ergonomia Nativa de Smartphone (Silhueta 480px, Botões Squircle Táteis,
+      Células Agrupadas estilo iOS/OneUI em Configurações, Dock Mobile Material/iOS)
+   2. 10 Temas Profissionais (W3C DTCG / Adobe Spectrum 2) + 00 Aero Blue Original
+   3. Carrossel Horizontal Swipeable de Mini-Smartphones para troca de tema
+   ========================================================================== */
+
+/* ── 01. KINETIC ENDURANCE (Strava / Nike Run / Adidas) ── */
+:root[data-ds-theme="01-kinetic-orange"] {
+  --page: #F6F7F9; --img-bg: #EEF1F5;
+  --sky: radial-gradient(90% 55% at 15% -5%, rgba(199, 56, 0, 0.14), transparent 70%), radial-gradient(70% 45% at 100% 20%, rgba(43, 89, 195, 0.10), transparent 70%), linear-gradient(180deg, #EEF1F5 0%, #F6F7F9 52%, #FFFFFF 100%);
+  --beam: rgba(255, 255, 255, 0.45);
+  --ink: #11161F; --soft: #4B5668; --faint: #637083; --line: rgba(17, 22, 31, 0.10);
+  --surface-1: #FFFFFF; --surface-2: #EEF1F5;
+  --glass: rgba(255, 255, 255, 0.84); --glass-strong: rgba(255, 255, 255, 0.95);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 0 1px rgba(17, 22, 31, 0.07);
+  --lift: 0 12px 28px -14px rgba(17, 22, 31, 0.14), 0 2px 6px rgba(17, 22, 31, 0.04);
+  --accent: #C73800; --accent-2: #E64A0E; --accent-soft: rgba(199, 56, 0, 0.12); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #E84D10 0%, #C73800 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+  --ok: #157F52; --bad: #C92A2A; --warn: #9C6500; --fire: #D9480F; --water: #1D64B8;
+  --field: rgba(238, 241, 245, 0.94); --track: rgba(17, 22, 31, 0.08);
+  --stk-radius-card: 22px; --stk-radius-control: 15px;
+}
+:root[data-ds-theme="01-kinetic-orange"][data-mode="dark"] {
+  --page: #0C0E12; --img-bg: #1F2530;
+  --sky: radial-gradient(90% 55% at 15% -5%, rgba(255, 98, 31, 0.22), transparent 70%), radial-gradient(70% 45% at 100% 20%, rgba(200, 255, 46, 0.08), transparent 70%), linear-gradient(180deg, #12151B 0%, #0C0E12 60%, #090B0E 100%);
+  --beam: rgba(255, 98, 31, 0.03);
+  --ink: #F5F7FA; --soft: #A2AEBF; --faint: #7E8B9F; --line: rgba(255, 255, 255, 0.10);
+  --surface-1: #161A22; --surface-2: #1F2530;
+  --glass: rgba(22, 26, 34, 0.80); --glass-strong: rgba(20, 24, 31, 0.94);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.10), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --lift: 0 16px 36px -16px rgba(0, 0, 0, 0.82);
+  --accent: #FF621F; --accent-2: #FF814A; --accent-soft: rgba(255, 98, 31, 0.18); --on-accent: #0B0D10;
+  --gloss: linear-gradient(180deg, #FF7B42 0%, #FF550D 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.36), inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+  --ok: #36D399; --bad: #FF5C5C; --warn: #FFB833; --fire: #FF7B42; --water: #58A6FF;
+  --field: rgba(31, 37, 48, 0.92); --track: rgba(255, 255, 255, 0.10);
+}
+
+/* ── 02. BIOMETRIC STEALTH (WHOOP 4.0 / Garmin Pro) ── */
+:root[data-ds-theme="02-biometric-stealth"] {
+  --page: #F1F5F8; --img-bg: #E7EEF4;
+  --sky: linear-gradient(180deg, #E8EFF5 0%, #F1F5F8 45%, #F8FAFC 100%);
+  --beam: transparent;
+  --ink: #0C141D; --soft: #415568; --faint: #5A7084; --line: rgba(12, 20, 29, 0.11);
+  --surface-1: #FFFFFF; --surface-2: #E7EEF4;
+  --glass: rgba(255, 255, 255, 0.92); --glass-strong: rgba(255, 255, 255, 0.98);
+  --edge: inset 0 0 0 1px rgba(12, 20, 29, 0.09);
+  --lift: 0 8px 20px -10px rgba(12, 20, 29, 0.10);
+  --accent: #007A53; --accent-2: #009968; --accent-soft: rgba(0, 122, 83, 0.12); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #008C5F 0%, #00704C 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+  --ok: #007A53; --bad: #C41E3A; --warn: #946200; --fire: #D9531E; --water: #006994;
+  --field: #E7EEF4; --track: rgba(12, 20, 29, 0.09);
+  --stk-radius-card: 18px; --stk-radius-control: 14px;
+}
+:root[data-ds-theme="02-biometric-stealth"][data-mode="dark"] {
+  --page: #07090C; --img-bg: #18212C;
+  --sky: radial-gradient(80% 45% at 50% -10%, rgba(0, 229, 153, 0.12), transparent 70%), linear-gradient(180deg, #0B0F14 0%, #07090C 100%);
+  --beam: transparent;
+  --ink: #EDF3F8; --soft: #97AABF; --faint: #73889E; --line: rgba(237, 243, 248, 0.10);
+  --surface-1: #11171F; --surface-2: #18212C;
+  --glass: rgba(17, 23, 31, 0.90); --glass-strong: rgba(14, 19, 26, 0.96);
+  --edge: inset 0 0 0 1px rgba(237, 243, 248, 0.09);
+  --lift: 0 14px 32px -14px rgba(0, 0, 0, 0.90);
+  --accent: #00E599; --accent-2: #38F2B2; --accent-soft: rgba(0, 229, 153, 0.16); --on-accent: #05140E;
+  --gloss: linear-gradient(180deg, #2BF0AE 0%, #00D68F 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  --ok: #00E599; --bad: #FF526F; --warn: #FFC233; --fire: #FF8C33; --water: #33D6FF;
+  --field: #18212C; --track: rgba(237, 243, 248, 0.10);
+}
+
+/* ── 03. IRON HYPERTROPHY (Hevy / Fitbod / Strong) ── */
+:root[data-ds-theme="03-iron-hypertrophy"] {
+  --page: #F3F6FB; --img-bg: #E9EFF8;
+  --sky: radial-gradient(90% 55% at 10% -5%, rgba(24, 90, 219, 0.15), transparent 70%), radial-gradient(70% 45% at 95% 15%, rgba(217, 67, 33, 0.08), transparent 70%), linear-gradient(180deg, #E8EFF9 0%, #F3F6FB 55%, #FFFFFF 100%);
+  --beam: rgba(255, 255, 255, 0.42);
+  --ink: #0F1828; --soft: #445570; --faint: #5D708E; --line: rgba(15, 24, 40, 0.10);
+  --surface-1: #FFFFFF; --surface-2: #E9EFF8;
+  --glass: rgba(255, 255, 255, 0.84); --glass-strong: rgba(255, 255, 255, 0.95);
+  --edge: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(15, 24, 40, 0.07);
+  --lift: 0 14px 32px -16px rgba(15, 42, 74, 0.16);
+  --accent: #185ADB; --accent-2: #3574F2; --accent-soft: rgba(24, 90, 219, 0.12); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #2D6EEF 0%, #185ADB 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+  --ok: #137E50; --bad: #C42828; --warn: #966200; --fire: #D94321; --water: #1560BD;
+  --field: rgba(233, 239, 248, 0.94); --track: rgba(15, 24, 40, 0.09);
+  --stk-radius-card: 22px; --stk-radius-control: 15px;
+}
+:root[data-ds-theme="03-iron-hypertrophy"][data-mode="dark"] {
+  --page: #0B1018; --img-bg: #1E2A40;
+  --sky: radial-gradient(90% 55% at 12% -5%, rgba(92, 163, 255, 0.20), transparent 70%), radial-gradient(70% 45% at 95% 20%, rgba(255, 107, 74, 0.11), transparent 70%), linear-gradient(180deg, #111826 0%, #0B1018 60%, #080C12 100%);
+  --beam: rgba(92, 163, 255, 0.03);
+  --ink: #F0F5FC; --soft: #9FB2CE; --faint: #7B91B2; --line: rgba(160, 195, 245, 0.12);
+  --surface-1: #151E2E; --surface-2: #1E2A40;
+  --glass: rgba(21, 30, 46, 0.78); --glass-strong: rgba(18, 26, 40, 0.94);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(140, 185, 255, 0.12);
+  --lift: 0 18px 40px -18px rgba(0, 0, 0, 0.86);
+  --accent: #5CA3FF; --accent-2: #82B8FF; --accent-soft: rgba(92, 163, 255, 0.18); --on-accent: #071120;
+  --gloss: linear-gradient(180deg, #7EB7FF 0%, #4A95F7 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.40);
+  --ok: #38D996; --bad: #FF6363; --warn: #FFC145; --fire: #FF6B4A; --water: #6EC1FF;
+  --field: rgba(30, 42, 64, 0.92); --track: rgba(240, 245, 252, 0.10);
+}
+
+/* ── 04. CIRCADIAN AURA (Oura Ring 4 / Eight Sleep) ── */
+:root[data-ds-theme="04-circadian-aura"] {
+  --page: #F6F5FB; --img-bg: #EEEBF8;
+  --sky: radial-gradient(85% 55% at 20% -5%, rgba(89, 60, 217, 0.15), transparent 72%), radial-gradient(75% 50% at 90% 20%, rgba(14, 124, 107, 0.11), transparent 72%), linear-gradient(180deg, #EFEBF9 0%, #F6F5FB 55%, #FFFFFF 100%);
+  --beam: rgba(255, 255, 255, 0.5);
+  --ink: #161426; --soft: #4E4A6B; --faint: #686387; --line: rgba(22, 20, 38, 0.09);
+  --surface-1: #FFFFFF; --surface-2: #EEEBF8;
+  --glass: rgba(255, 255, 255, 0.78); --glass-strong: rgba(255, 255, 255, 0.93);
+  --edge: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(89, 60, 217, 0.09);
+  --lift: 0 16px 38px -18px rgba(22, 20, 38, 0.14);
+  --accent: #593CD9; --accent-2: #765CF0; --accent-soft: rgba(89, 60, 217, 0.12); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #7055E8 0%, #5235CE 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  --ok: #0E7C6B; --bad: #BF2642; --warn: #946200; --fire: #C95B3C; --water: #245FA8;
+  --field: rgba(238, 235, 248, 0.90); --track: rgba(22, 20, 38, 0.08);
+  --stk-radius-card: 26px; --stk-radius-control: 16px;
+}
+:root[data-ds-theme="04-circadian-aura"][data-mode="dark"] {
+  --page: #0B0C16; --img-bg: #212440;
+  --sky: radial-gradient(85% 55% at 20% -5%, rgba(180, 165, 255, 0.20), transparent 72%), radial-gradient(75% 50% at 92% 25%, rgba(79, 227, 201, 0.13), transparent 72%), linear-gradient(180deg, #121324 0%, #0B0C16 65%, #080911 100%);
+  --beam: rgba(180, 165, 255, 0.03);
+  --ink: #F2F1FA; --soft: #ABA8C9; --faint: #8682AA; --line: rgba(180, 165, 255, 0.13);
+  --surface-1: #17192E; --surface-2: #212440;
+  --glass: rgba(23, 25, 46, 0.72); --glass-strong: rgba(20, 22, 41, 0.93);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.13), inset 0 0 0 1px rgba(180, 165, 255, 0.13);
+  --lift: 0 20px 44px -18px rgba(3, 4, 12, 0.88);
+  --accent: #B4A5FF; --accent-2: #CCC2FF; --accent-soft: rgba(180, 165, 255, 0.18); --on-accent: #100D26;
+  --gloss: linear-gradient(180deg, #C8BDFF 0%, #A391FF 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.44);
+  --ok: #4FE3C9; --bad: #FF7A8A; --warn: #F2C46D; --fire: #F4A261; --water: #8CC8FF;
+  --field: rgba(33, 36, 64, 0.88); --track: rgba(242, 241, 250, 0.10);
+}
+
+/* ── 05. VOLT STUDIO HIIT (Nike NTC / Peloton) ── */
+:root[data-ds-theme="05-volt-velocity"] {
+  --page: #F7F8F4; --img-bg: #EEF1E8;
+  --sky: radial-gradient(85% 50% at 15% -5%, rgba(62, 97, 0, 0.14), transparent 70%), radial-gradient(65% 45% at 100% 15%, rgba(201, 24, 74, 0.08), transparent 70%), linear-gradient(180deg, #EFF2E8 0%, #F7F8F4 55%, #FFFFFF 100%);
+  --beam: transparent;
+  --ink: #12140E; --soft: #4B5242; --faint: #636B58; --line: rgba(18, 20, 14, 0.10);
+  --surface-1: #FFFFFF; --surface-2: #EEF1E8;
+  --glass: rgba(255, 255, 255, 0.88); --glass-strong: rgba(255, 255, 255, 0.96);
+  --edge: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(18, 20, 14, 0.08);
+  --lift: 0 14px 30px -16px rgba(18, 20, 14, 0.13);
+  --accent: #3E6100; --accent-2: #558200; --accent-soft: rgba(62, 97, 0, 0.12); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #4B7500 0%, #375700 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  --ok: #137A4B; --bad: #C9184A; --warn: #946000; --fire: #C9184A; --water: #0B6E99;
+  --field: #EEF1E8; --track: rgba(18, 20, 14, 0.09);
+  --stk-radius-card: 20px; --stk-radius-control: 15px;
+}
+:root[data-ds-theme="05-volt-velocity"][data-mode="dark"] {
+  --page: #09090B; --img-bg: #202028;
+  --sky: radial-gradient(85% 50% at 15% -5%, rgba(212, 255, 42, 0.18), transparent 68%), radial-gradient(70% 45% at 100% 20%, rgba(255, 42, 95, 0.12), transparent 70%), linear-gradient(180deg, #111115 0%, #09090B 60%, #060608 100%);
+  --beam: rgba(212, 255, 42, 0.025);
+  --ink: #FAFAFC; --soft: #A6A6B5; --faint: #828294; --line: rgba(255, 255, 255, 0.10);
+  --surface-1: #16161C; --surface-2: #202028;
+  --glass: rgba(22, 22, 28, 0.84); --glass-strong: rgba(18, 18, 23, 0.95);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.11), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --lift: 0 18px 40px -16px rgba(0, 0, 0, 0.90);
+  --accent: #D4FF2A; --accent-2: #E4FF70; --accent-soft: rgba(212, 255, 42, 0.16); --on-accent: #0B0D04;
+  --gloss: linear-gradient(180deg, #E2FF63 0%, #C8F516 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  --ok: #3EE68A; --bad: #FF4D6D; --warn: #FFC436; --fire: #FF2A5F; --water: #4CC9F0;
+  --field: #202028; --track: rgba(250, 250, 252, 0.10);
+}
+
+/* ── 06. MACRO PRECISION (MacroFactor / Cronometer) ── */
+:root[data-ds-theme="06-macro-precision"] {
+  --page: #F5F7FA; --img-bg: #ECEFF4;
+  --sky: linear-gradient(180deg, #EDF1F6 0%, #F5F7FA 50%, #FFFFFF 100%);
+  --beam: transparent;
+  --ink: #121821; --soft: #4A5668; --faint: #637085; --line: rgba(18, 24, 33, 0.10);
+  --surface-1: #FFFFFF; --surface-2: #ECEFF4;
+  --glass: rgba(255, 255, 255, 0.92); --glass-strong: rgba(255, 255, 255, 0.98);
+  --edge: inset 0 0 0 1px rgba(18, 24, 33, 0.08);
+  --lift: 0 10px 24px -14px rgba(18, 24, 33, 0.10);
+  --accent: #0E7A56; --accent-2: #15996D; --accent-soft: rgba(14, 122, 86, 0.11); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #138F65 0%, #0E7A56 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  --ok: #0E7A56; --bad: #C42828; --warn: #946000; --fire: #D96B00; --water: #195EB8;
+  --field: #ECEFF4; --track: rgba(18, 24, 33, 0.08);
+  --stk-radius-card: 20px; --stk-radius-control: 14px;
+}
+:root[data-ds-theme="06-macro-precision"][data-mode="dark"] {
+  --page: #0E1115; --img-bg: #212832;
+  --sky: radial-gradient(80% 45% at 20% -10%, rgba(46, 224, 162, 0.12), transparent 70%), linear-gradient(180deg, #13171D 0%, #0E1115 100%);
+  --beam: transparent;
+  --ink: #EFF3F8; --soft: #9EACC0; --faint: #7C8BA1; --line: rgba(239, 243, 248, 0.10);
+  --surface-1: #181D24; --surface-2: #212832;
+  --glass: rgba(24, 29, 36, 0.88); --glass-strong: rgba(20, 24, 31, 0.96);
+  --edge: inset 0 0 0 1px rgba(239, 243, 248, 0.08);
+  --lift: 0 14px 32px -14px rgba(0, 0, 0, 0.82);
+  --accent: #2EE0A2; --accent-2: #5CEBB9; --accent-soft: rgba(46, 224, 162, 0.16); --on-accent: #061A12;
+  --gloss: linear-gradient(180deg, #52E8B3 0%, #24CF93 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  --ok: #2EE0A2; --bad: #FF6666; --warn: #FFBE42; --fire: #F5A623; --water: #66AEFF;
+  --field: #212832; --track: rgba(239, 243, 248, 0.10);
+}
+
+/* ── 07. WATTS HUD VIRTUAL (Zwift / Wahoo SYSTM) ── */
+:root[data-ds-theme="07-watts-arcade"] {
+  --page: #EEF3FA; --img-bg: #E3ECF7;
+  --sky: radial-gradient(90% 55% at 15% -5%, rgba(191, 69, 0, 0.16), transparent 70%), radial-gradient(75% 50% at 95% 20%, rgba(0, 107, 143, 0.14), transparent 70%), linear-gradient(180deg, #E2ECF8 0%, #EEF3FA 55%, #FFFFFF 100%);
+  --beam: rgba(255, 255, 255, 0.45);
+  --ink: #0C1526; --soft: #3E5270; --faint: #586E8F; --line: rgba(12, 21, 38, 0.10);
+  --surface-1: #FFFFFF; --surface-2: #E3ECF7;
+  --glass: rgba(255, 255, 255, 0.82); --glass-strong: rgba(255, 255, 255, 0.94);
+  --edge: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(0, 107, 143, 0.12);
+  --lift: 0 16px 36px -16px rgba(12, 21, 38, 0.15);
+  --accent: #BF4500; --accent-2: #E05608; --accent-soft: rgba(191, 69, 0, 0.12); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #D95206 0%, #B84200 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --ok: #117A4B; --bad: #C4203B; --warn: #915E00; --fire: #D95206; --water: #006699;
+  --field: rgba(227, 236, 247, 0.92); --track: rgba(12, 21, 38, 0.09);
+  --stk-radius-card: 22px; --stk-radius-control: 15px;
+}
+:root[data-ds-theme="07-watts-arcade"][data-mode="dark"] {
+  --page: #070B14; --img-bg: #1A2642;
+  --sky: radial-gradient(90% 55% at 15% -5%, rgba(255, 122, 26, 0.24), transparent 70%), radial-gradient(75% 50% at 95% 20%, rgba(0, 217, 255, 0.18), transparent 70%), linear-gradient(180deg, #0E1424 0%, #070B14 65%, #05080F 100%);
+  --beam: rgba(0, 217, 255, 0.035);
+  --ink: #F2F6FF; --soft: #A1B4D6; --faint: #7C93BC; --line: rgba(140, 185, 255, 0.14);
+  --surface-1: #121A2E; --surface-2: #1A2642;
+  --glass: rgba(18, 26, 46, 0.74); --glass-strong: rgba(14, 21, 38, 0.94);
+  --edge: inset 0 1px 0 rgba(0, 217, 255, 0.18), inset 0 0 0 1px rgba(255, 122, 26, 0.16);
+  --lift: 0 20px 46px -18px rgba(0, 0, 0, 0.90);
+  --accent: #FF7A1A; --accent-2: #FF9A4D; --accent-soft: rgba(255, 122, 26, 0.18); --on-accent: #0A0D14;
+  --gloss: linear-gradient(180deg, #FF9447 0%, #FF6A00 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  --ok: #33E68A; --bad: #FF5470; --warn: #FFC233; --fire: #FF7A1A; --water: #00D9FF;
+  --field: rgba(26, 38, 66, 0.90); --track: rgba(242, 246, 255, 0.11);
+}
+
+/* ── 08. ALPINE EXPEDITION (Garmin Enduro / COROS) ── */
+:root[data-ds-theme="08-alpine-expedition"] {
+  --page: #F2F5F1; --img-bg: #E7EDE6;
+  --sky: radial-gradient(85% 50% at 20% -5%, rgba(158, 84, 0, 0.13), transparent 70%), radial-gradient(75% 50% at 95% 20%, rgba(27, 115, 74, 0.12), transparent 70%), linear-gradient(180deg, #E6ECE4 0%, #F2F5F1 55%, #FAFCFA 100%);
+  --beam: rgba(255, 255, 255, 0.35);
+  --ink: #101A15; --soft: #43574D; --faint: #5B7065; --line: rgba(16, 26, 21, 0.10);
+  --surface-1: #FFFFFF; --surface-2: #E7EDE6;
+  --glass: rgba(255, 255, 255, 0.86); --glass-strong: rgba(255, 255, 255, 0.96);
+  --edge: inset 0 0 0 1px rgba(16, 26, 21, 0.08), inset 0 1px 0 #FFFFFF;
+  --lift: 0 14px 30px -16px rgba(16, 26, 21, 0.13);
+  --accent: #9E5400; --accent-2: #BD6604; --accent-soft: rgba(158, 84, 0, 0.12); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #B56204 0%, #944E00 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  --ok: #1B734A; --bad: #BD2B1E; --warn: #8F5B00; --fire: #C85A00; --water: #0E6980;
+  --field: #E7EDE6; --track: rgba(16, 26, 21, 0.09);
+  --stk-radius-card: 20px; --stk-radius-control: 14px;
+}
+:root[data-ds-theme="08-alpine-expedition"][data-mode="dark"] {
+  --page: #0A100E; --img-bg: #1D2D27;
+  --sky: radial-gradient(85% 50% at 15% -5%, rgba(255, 167, 38, 0.18), transparent 70%), radial-gradient(75% 50% at 95% 20%, rgba(92, 224, 160, 0.12), transparent 70%), linear-gradient(180deg, #101916 0%, #0A100E 65%, #070C0A 100%);
+  --beam: rgba(92, 224, 160, 0.025);
+  --ink: #ECF4F0; --soft: #9CB5AA; --faint: #799488; --line: rgba(156, 181, 170, 0.13);
+  --surface-1: #15211D; --surface-2: #1D2D27;
+  --glass: rgba(21, 33, 29, 0.82); --glass-strong: rgba(17, 27, 23, 0.95);
+  --edge: inset 0 0 0 1px rgba(156, 181, 170, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --lift: 0 18px 40px -16px rgba(0, 0, 0, 0.88);
+  --accent: #FFA726; --accent-2: #FFBE5C; --accent-soft: rgba(255, 167, 38, 0.16); --on-accent: #140D02;
+  --gloss: linear-gradient(180deg, #FFB952 0%, #F59812 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  --ok: #5CE0A0; --bad: #FF6B5B; --warn: #FFC44D; --fire: #FFA726; --water: #5CD1E6;
+  --field: #1D2D27; --track: rgba(236, 244, 240, 0.10);
+}
+
+/* ── 09. ATELIER LUXE WELLNESS (Technogym / Equinox+) ── */
+:root[data-ds-theme="09-atelier-luxe"] {
+  --page: #F8F6F2; --img-bg: #EFECE6;
+  --sky: radial-gradient(85% 55% at 20% -5%, rgba(122, 94, 0, 0.12), transparent 72%), linear-gradient(180deg, #F1EDE5 0%, #F8F6F2 55%, #FFFFFF 100%);
+  --beam: rgba(255, 255, 255, 0.48);
+  --ink: #171614; --soft: #545049; --faint: #6E6960; --line: rgba(23, 22, 20, 0.10);
+  --surface-1: #FFFFFF; --surface-2: #EFECE6;
+  --glass: rgba(255, 255, 255, 0.84); --glass-strong: rgba(255, 255, 255, 0.95);
+  --edge: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(23, 22, 20, 0.07);
+  --lift: 0 16px 36px -18px rgba(23, 22, 20, 0.13);
+  --accent: #7A5E00; --accent-2: #9C7800; --accent-soft: rgba(122, 94, 0, 0.11); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #8F6E00 0%, #705600 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --ok: #16794B; --bad: #BF2A2A; --warn: #8C6200; --fire: #B85D19; --water: #1D6296;
+  --field: rgba(239, 236, 230, 0.92); --track: rgba(23, 22, 20, 0.08);
+  --stk-radius-card: 24px; --stk-radius-control: 15px;
+}
+:root[data-ds-theme="09-atelier-luxe"][data-mode="dark"] {
+  --page: #0E0E0D; --img-bg: #262421;
+  --sky: radial-gradient(85% 50% at 20% -5%, rgba(245, 196, 0, 0.16), transparent 72%), linear-gradient(180deg, #161514 0%, #0E0E0D 65%, #0A0A09 100%);
+  --beam: rgba(245, 196, 0, 0.025);
+  --ink: #F7F5F0; --soft: #B5AFA4; --faint: #8F897E; --line: rgba(247, 245, 240, 0.10);
+  --surface-1: #1C1B19; --surface-2: #262421;
+  --glass: rgba(28, 27, 25, 0.80); --glass-strong: rgba(23, 22, 20, 0.95);
+  --edge: inset 0 1px 0 rgba(245, 196, 0, 0.20), inset 0 0 0 1px rgba(247, 245, 240, 0.08);
+  --lift: 0 20px 44px -18px rgba(0, 0, 0, 0.88);
+  --accent: #F5C400; --accent-2: #FFD638; --accent-soft: rgba(245, 196, 0, 0.16); --on-accent: #141100;
+  --gloss: linear-gradient(180deg, #FFD22B 0%, #E5B600 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.50);
+  --ok: #5CE09B; --bad: #FF6B6B; --warn: #F5C400; --fire: #E59A54; --water: #7CC4FA;
+  --field: rgba(38, 36, 33, 0.90); --track: rgba(247, 245, 240, 0.10);
+}
+
+/* ── 10. SPECTRUM AERO EMERALD (Adobe Spectrum 2 + Systekna Canônico) ── */
+:root[data-ds-theme="10-spectrum-aero-stk"] {
+  --page: #F7FAF8; --img-bg: #EFF4F0;
+  --sky: radial-gradient(90% 55% at 15% -5%, rgba(35, 122, 75, 0.15), transparent 70%), radial-gradient(75% 45% at 95% 20%, rgba(50, 98, 145, 0.11), transparent 70%), linear-gradient(180deg, #EAF2ED 0%, #F7FAF8 55%, #FFFFFF 100%);
+  --beam: rgba(255, 255, 255, 0.45);
+  --ink: #16211B; --soft: #4E6659; --faint: #637D6F; --line: rgba(22, 33, 27, 0.10);
+  --surface-1: #FFFFFF; --surface-2: #EFF4F0;
+  --glass: rgba(255, 255, 255, 0.82); --glass-strong: rgba(255, 255, 255, 0.94);
+  --edge: inset 0 1px 0 #FFFFFF, inset 0 0 0 1px rgba(22, 33, 27, 0.08);
+  --lift: 0 14px 32px -16px rgba(22, 33, 27, 0.13);
+  --accent: #237A4B; --accent-2: #2F9C61; --accent-soft: rgba(35, 122, 75, 0.12); --on-accent: #FFFFFF;
+  --gloss: linear-gradient(180deg, #2B8F59 0%, #207045 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  --ok: #237A4B; --bad: #B84335; --warn: #8A6A1C; --fire: #C46A2B; --water: #326291;
+  --field: rgba(239, 244, 240, 0.94); --track: rgba(22, 33, 27, 0.09);
+  --stk-radius-card: 22px; --stk-radius-control: 15px;
+}
+:root[data-ds-theme="10-spectrum-aero-stk"][data-mode="dark"] {
+  --page: #0E1210; --img-bg: #202824;
+  --sky: radial-gradient(90% 55% at 15% -5%, rgba(111, 207, 151, 0.20), transparent 70%), radial-gradient(75% 45% at 95% 20%, rgba(127, 166, 207, 0.14), transparent 70%), linear-gradient(180deg, #131916 0%, #0E1210 60%, #0A0D0C 100%);
+  --beam: rgba(111, 207, 151, 0.03);
+  --ink: #EAF0EC; --soft: #9AB0A6; --faint: #7E948A; --line: rgba(111, 207, 151, 0.13);
+  --surface-1: #171D1A; --surface-2: #202824;
+  --glass: rgba(23, 29, 26, 0.78); --glass-strong: rgba(19, 25, 22, 0.94);
+  --edge: inset 0 1px 0 rgba(111, 207, 151, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --lift: 0 18px 40px -18px rgba(0, 0, 0, 0.84);
+  --accent: #6FCF97; --accent-2: #8FE0B1; --accent-soft: rgba(111, 207, 151, 0.16); --on-accent: #0B140F;
+  --gloss: linear-gradient(180deg, #88D9AA 0%, #58BF83 100%);
+  --gloss-edge: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  --ok: #6FCF97; --bad: #E68A8A; --warn: #E0C185; --fire: #CFA36F; --water: #7FA6CF;
+  --field: rgba(32, 40, 36, 0.92); --track: rgba(234, 240, 236, 0.10);
+}
+
+/* ==========================================================================
+   SILHUETA E COMPONENTES NATIVOS DE APLICATIVO DE CELULAR (iOS / Android)
+   Aplica-se a TODOS os temas (00-original e 01..10) para garantir experiência
+   autêntica de app móvel tanto no celular quanto em telas maiores.
+   ========================================================================== */
+
+/* 1. Moldura Mobile-First: borda a borda no celular; coluna de smartphone (490px) no desktop */
+.app {
+  max-width: 490px !important;
+  margin: 0 auto;
+  padding-inline: 16px;
+}
+
+@media (min-width: 560px) {
+  body {
+    padding-block: 14px 20px;
+  }
+  .app {
+    min-height: calc(100vh - 34px);
+    padding-inline: 20px !important;
+    border-radius: 34px;
+    background: color-mix(in srgb, var(--page) 72%, var(--glass));
+    box-shadow: var(--edge), 0 24px 60px -20px rgba(0, 0, 0, 0.36);
+    border: 1px solid var(--line);
+  }
+  .today {
+    grid-template-columns: 152px 1fr !important;
+    gap: 16px !important;
+  }
+  .ring {
+    width: 152px !important;
+    height: 152px !important;
+  }
+  .ready {
+    grid-template-columns: minmax(0, 1fr) 156px !important;
+    gap: 14px !important;
+  }
+  .mgrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+}
+
+/* 2. Botões Mobile Squircle Táteis (Estilo Nativo iOS / OneUI) */
+.btn {
+  height: auto;
+  min-height: 50px;
+  padding: 11px 18px;
+  border-radius: 16px !important;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, box-shadow 160ms ease, opacity 150ms ease;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn.pri {
+  color: var(--on-accent, #FFFFFF);
+  background: var(--gloss);
+  border: 0;
+  box-shadow: var(--gloss-edge), 0 8px 20px -6px color-mix(in srgb, var(--accent) 46%, transparent);
+}
+
+.btn.sec {
+  background: color-mix(in srgb, var(--ink) 5%, var(--glass-strong));
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.btn.sec:active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+
+.btn.dng {
+  background: color-mix(in srgb, var(--bad) 11%, transparent);
+  color: var(--bad);
+  border: 1px solid color-mix(in srgb, var(--bad) 26%, transparent);
+}
+
+.btn.sm {
+  height: auto;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 12px !important;
+  font-size: 13.5px;
+}
+
+.it .btn,
+.it > .btn,
+.foot .btn,
+.foot > .btn {
+  height: 38px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 12px !important;
+  font-size: 13.5px;
+}
+
+/* Células de ação agrupadas em Configurações (Aparência de lista nativa iOS/Android, nunca botões web empilhados) */
+#v-config .form > .btn.sec:not(.pri),
+#v-config .form > div > .btn.sec.block,
+#v-config .form > div > label.btn.sec.block {
+  justify-content: space-between;
+  text-align: left !important;
+  min-height: 48px;
+  padding: 10px 15px;
+  border-radius: 14px !important;
+  background: var(--field);
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+#v-config .form > .btn.sec:not(.pri)::after,
+#v-config .form > div > .btn.sec.block::after,
+#v-config .form > div > label.btn.sec.block::after {
+  content: "";
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  opacity: 0.45;
+  background-color: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* 3. Ícones de Ação Rápida (.qa): preserva wrapper transparente e estiliza apenas o squircle 56x56px */
+.qa {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+
+.qa span {
+  width: 58px;
+  height: 58px;
+  border-radius: 19px;
+}
+
+.qa.pri span {
+  color: var(--on-accent, #FFFFFF);
+  background: var(--gloss);
+  box-shadow: var(--gloss-edge), 0 10px 20px -8px color-mix(in srgb, var(--accent) 52%, transparent);
+}
+
+/* 4. Segmented Controls (.segc / .seg) e Sub-Abas (.tabs) estilo UISegmentedControl / Pill Nativo */
+.segc,
+.seg {
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--track);
+}
+
+.segc button,
+.seg button {
+  height: 40px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.segc button[aria-pressed="true"],
+:root[data-mode="dark"] .segc button[aria-pressed="true"],
+.seg button[aria-pressed="true"],
+:root[data-mode="dark"] .seg button[aria-pressed="true"] {
+  background: var(--surface-1, var(--glass-strong));
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.tabs {
+  padding: 4px;
+  border-radius: 15px;
+  background: var(--track);
+}
+
+.tabs button {
+  height: 38px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.tabs button[aria-pressed="true"],
+:root[data-mode="dark"] .tabs button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent, #FFFFFF);
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--accent) 46%, transparent);
+}
+
+/* 5. Bottom Navigation Bar Mobile (Pílula flutuante com indicador Material/iOS no item ativo) */
+nav .bar,
+nav .bar.glass,
+:root[data-mode="dark"] nav .bar.glass {
+  max-width: 458px !important;
+  border-radius: 28px;
+  padding: 6px 8px;
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  box-shadow: var(--edge), 0 18px 40px -12px rgba(0, 0, 0, 0.35);
+}
+
+:root[data-mode="dark"] nav a {
+  color: var(--soft);
+}
+
+nav a span {
+  display: inline-grid;
+  place-items: center;
+  padding: 3px 12px;
+  border-radius: 14px;
+  transition: background-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+nav a.on,
+:root[data-mode="dark"] nav a.on {
+  color: var(--accent);
+}
+
+nav a.on span {
+  background: var(--accent-soft);
+}
+
+/* 6. Sheets, Teclado PIN e Elementos Auxiliares sem Azul Hardcoded */
+.sheet {
+  max-width: 490px !important;
+}
+
+:root[data-ds-theme]:not([data-ds-theme="00-original"]) .glass {
+  border-radius: var(--stk-radius-card, 22px);
+  backdrop-filter: var(--stk-blur, blur(20px) saturate(180%));
+  -webkit-backdrop-filter: var(--stk-blur, blur(20px) saturate(180%));
+}
+
+:root[data-ds-theme]:not([data-ds-theme="00-original"]) #gRing stop:first-child {
+  stop-color: var(--accent-2);
+}
+:root[data-ds-theme]:not([data-ds-theme="00-original"]) #gRing stop:last-child {
+  stop-color: var(--accent);
+}
+
+:root[data-ds-theme]:not([data-ds-theme="00-original"])[data-mode="dark"] .sheet {
+  background: var(--glass-strong);
+  backdrop-filter: var(--stk-blur-strong);
+  -webkit-backdrop-filter: var(--stk-blur-strong);
+  border-top: 1px solid var(--line);
+}
+
+:root[data-ds-theme]:not([data-ds-theme="00-original"])[data-mode="dark"] .pkl,
+:root[data-ds-theme]:not([data-ds-theme="00-original"])[data-mode="dark"] .mini div,
+:root[data-ds-theme]:not([data-ds-theme="00-original"])[data-mode="dark"] .pp-k button,
+:root[data-ds-theme]:not([data-ds-theme="00-original"])[data-mode="dark"] .stp .dot,
+:root[data-ds-theme]:not([data-ds-theme="00-original"])[data-mode="dark"] .stp li.nx .dot {
+  background: var(--surface-2, var(--field));
+}
+
+:root[data-ds-theme]:not([data-ds-theme="00-original"]) .cup.on {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--water) 58%, #FFFFFF), var(--water));
+}
+:root[data-ds-theme]:not([data-ds-theme="00-original"]) .mkbar i {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ok) 60%, #FFFFFF), var(--ok));
+}
+:root[data-ds-theme]:not([data-ds-theme="00-original"]) .bar .fill.over {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bad) 58%, #FFFFFF), var(--bad));
+}
+
+/* ==========================================================================
+   Carrossel Horizontal Swipeable de Mini-Smartphones (.ds-theme-*)
+   ========================================================================== */
+.ds-theme-picker-block {
+  margin-top: 10px;
+}
+
+.ds-theme-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ds-theme-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ds-theme-active-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ds-theme-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 4px 2px 6px;
+  margin-inline: -2px;
+}
+
+.ds-theme-grid::-webkit-scrollbar {
+  display: none;
+}
+
+.ds-theme-card {
+  flex: 0 0 98px;
+  width: 98px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 6px;
+  border-radius: 18px;
+  border: 1.5px solid var(--line);
+  background: var(--field);
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.ds-theme-card:active {
+  transform: scale(0.95);
+}
+
+.ds-theme-card.on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, var(--field));
+  box-shadow: 0 4px 14px -6px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.ds-phone-mock {
+  position: relative;
+  width: 100%;
+  height: 92px;
+  border-radius: 13px;
+  padding: 6px 7px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.ds-phone-notch {
+  display: block;
+  width: 24px;
+  height: 3px;
+  border-radius: 99px;
+  margin: 0 auto;
+  background: rgba(128, 128, 128, 0.35);
+}
+
+.ds-phone-hero {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 8px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.14);
+}
+
+.ds-phone-ring {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 3px solid currentColor;
+  flex-shrink: 0;
+}
+
+.ds-phone-lines {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ds-phone-lines i {
+  display: block;
+  height: 4px;
+  border-radius: 99px;
+  width: 100%;
+}
+
+.ds-phone-cta {
+  display: block;
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+}
+
+.ds-phone-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 11px;
+  border-radius: 99px;
+  padding: 0 6px;
+}
+
+.ds-phone-dock i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(128, 128, 128, 0.42);
+}
+
+.ds-theme-chk {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent, #FFFFFF);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 150ms ease, transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.ds-theme-card.on .ds-theme-chk {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.ds-theme-meta {
+  width: 100%;
+  text-align: center;
+  min-width: 0;
+}
+
+.ds-theme-name {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-theme-badge {
+  display: block;
+  font-size: 9.5px;
+  font-weight: 600;
+  color: var(--soft);
+  line-height: 1.2;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
