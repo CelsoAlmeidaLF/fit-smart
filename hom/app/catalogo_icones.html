@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catálogo Oficial de Músculos & Ícones — Systekna FIT</title>
+  <style>
+    :root {
+      --bg: #0E1210;
+      --surface: #171D1A;
+      --surface-2: #202824;
+      --line: #2C3733;
+      --accent: #6FCF97;
+      --accent-soft: rgba(111, 207, 151, 0.12);
+      --ink: #EAEFEA;
+      --soft: #9BAEA4;
+      --warn: #E0C185;
+      --down: #E08585;
+      --font-heading: 'Space Grotesk', -apple-system, sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-heading);
+      padding: 24px;
+      line-height: 1.5;
+    }
+    header {
+      max-width: 1200px;
+      margin: 0 auto 28px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--line);
+    }
+    .badge-pill {
+      display: inline-block;
+      padding: 4px 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 20px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    h1 { font-size: 28px; font-weight: 700; color: #fff; margin-bottom: 6px; }
+    p.sub { color: var(--soft); font-size: 14px; margin-bottom: 18px; }
+
+    /* ABAS PRINCIPAIS */
+    .tabs-nav {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--soft);
+      padding: 10px 18px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-family: var(--font-heading);
+      font-weight: 600;
+      font-size: 14px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: #fff; background: var(--surface-2); }
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      border-color: var(--line);
+      font-weight: 700;
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    /* FILTROS E CONTROLES */
+    .filter-bar {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+      background: var(--surface);
+      padding: 14px 18px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .filter-categories {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .btn-cat {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--soft);
+      padding: 6px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      font-family: var(--font-heading);
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-cat:hover { color: #fff; border-color: var(--accent); }
+    .btn-cat.active { background: var(--accent); color: #0E1210; font-weight: 700; border-color: var(--accent); }
+
+    /* GRID DE MÚSCULOS ORIGINAIS */
+    .orig-muscles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 18px;
+    }
+    .orig-muscle-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.2s;
+    }
+    .orig-muscle-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .orig-muscle-thumb {
+      width: 100%;
+      height: 220px;
+      background: #000;
+      position: relative;
+      overflow: hidden;
+    }
+    .orig-muscle-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      transition: transform 0.3s;
+    }
+    .orig-muscle-card:hover .orig-muscle-thumb img {
+      transform: scale(1.04);
+    }
+    .orig-muscle-badge {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(14, 18, 16, 0.85);
+      border: 1px solid var(--line);
+      color: var(--accent);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      backdrop-filter: blur(8px);
+    }
+    .orig-muscle-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .orig-muscle-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .orig-muscle-cat {
+      font-size: 12px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .orig-muscle-desc {
+      font-size: 12px;
+      color: var(--soft);
+      line-height: 1.4;
+      flex: 1;
+      margin-bottom: 10px;
+    }
+    .orig-muscle-path {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #6C7D74;
+      word-break: break-all;
+      background: var(--surface-2);
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    /* GRID DE ÍCONES DE UI */
+    .icons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 14px;
+    }
+    .icon-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transition: all 0.2s;
+    }
+    .icon-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+    .icon-preview {
+      width: auto;
+      min-width: 44px;
+      padding: 0 10px;
+      height: 44px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent);
+      margin-bottom: 10px;
+      transition: all 0.2s;
+    }
+    .icon-name { font-family: var(--font-mono); font-size: 12px; color: #fff; font-weight: 600; margin-bottom: 2px; }
+    .icon-cat { font-size: 11px; color: var(--soft); }
+
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="badge-pill">COLEÇÃO ORIGINAL DATA.ZIP + ÍCONES LUCIDE · SYSTEKNA FIT</div>
+    <h1>Catálogo de Imagens Originais de Musculação & Ícones de UI</h1>
+    <p class="sub">Imagens anatômicas originais em alta definição do pacote data.zip integradas ao modelo de dados, juntamente com os ícones de interface em SVG (Lucide, ISC) usados no app.</p>
+
+    <!-- ABAS PRINCIPAIS -->
+    <nav class="tabs-nav">
+      <button type="button" class="tab-btn active" onclick="openTab('muscles-orig', event)">1. Músculos (Imagens Originais data.zip)</button>
+      <button type="button" class="tab-btn" onclick="openTab('icons-focus', event)">2. Ícones de Foco Anatômico (18 Itens)</button>
+      <button type="button" class="tab-btn" onclick="openTab('gym-icons', event)">3. Ícones de Interface (Lucide)</button>
+    </nav>
+  </header>
+
+  <main class="container">
+
+    <!-- ABA 1: MÚSCULOS ORIGINAIS (DATA.ZIP) -->
+    <section id="tab-muscles-orig" class="tab-pane active">
+      <div class="filter-bar">
+        <div class="filter-categories" id="muscleCatFilter">
+          <button type="button" class="btn-cat active" onclick="filterMuscleCat('all', this)">Todos (<span id="totalMusclesCount">0</span>)</button>
+          <button type="button" class="btn-cat" onclick="filterMuscleCat('Peitoral, Ombros e Pescoço', this)">Peito & Ombros</button>
+          <button type="button" class="btn-cat" onclick="filterMuscleCat('Costas e Manguito Rotador', this)">Costas & Dorsal</button>
+          <button type="button" class="btn-cat" onclick="filterMuscleCat('Abdômen e Core', this)">Abdômen & Core</button>
+          <button type="button" class="btn-cat" onclick="filterMuscleCat('Braços e Antebraços', this)">Braços & Antebraços</button>
+          <button type="button" class="btn-cat" onclick="filterMuscleCat('Glúteos, Quadril e Coxas', this)">Glúteos & Coxas</button>
+          <button type="button" class="btn-cat" onclick="filterMuscleCat('Pernas e Panturrilhas', this)">Panturrilhas</button>
+          <button type="button" class="btn-cat" onclick="filterMuscleCat('Visão Geral e Infográficos', this)">Infográficos & Vistas</button>
+        </div>
+        <input type="text" id="muscleSearchInput" placeholder="Buscar músculo por nome..." oninput="searchMuscles(this.value)" style="background:var(--surface-2);border:1px solid var(--line);color:#fff;padding:8px 14px;border-radius:8px;font-family:var(--font-heading);font-size:13px;min-width:220px">
+      </div>
+
+      <div class="orig-muscles-grid" id="origMusclesGrid"></div>
+    </section>
+
+    <!-- ABA 2: ÍCONES DE FOCO ANATÔMICO (18 ITENS) -->
+    <section id="tab-icons-focus" class="tab-pane">
+      <div style="margin-bottom:18px">
+        <h2 style="font-size:18px;color:#fff;margin-bottom:4px">18 Ícones Anatômicos de Foco Regional (data.zip)</h2>
+        <p style="font-size:13px;color:var(--soft)">Imagens originais quadradas focadas em grupos musculares específicos extraídas de <code style="color:var(--accent)">assets/icones_musculos/</code>.</p>
+      </div>
+      <div class="orig-muscles-grid" id="origIconsGrid"></div>
+    </section>
+
+    <!-- ABA 3: ÍCONES DE INTERFACE (LUCIDE) -->
+    <section id="tab-gym-icons" class="tab-pane">
+      <div style="margin-bottom:18px">
+        <h2 style="font-size:18px;color:#fff;margin-bottom:4px">Ícones de Interface (Lucide 1.86.0, ISC)</h2>
+        <p style="font-size:13px;color:var(--soft)">Os mesmos SVGs usados nas telas do app, inline e offline (sem CDN): traço 2, pontas arredondadas, grade 24, cor herdada (currentColor). Estado ativo é cor ou pílula, nunca preenchimento.</p>
+      </div>
+      <div class="icons-grid" id="uiIconsGrid"></div>
+    </section>
+
+  </main>
+
+  <script>
+    const ORIG_MUSCLES = [{"id": 1, "codigo": "01", "categoria_pasta": "01_visao_geral_infograficos", "categoria": "Visão Geral e Infográficos", "nome": "Sistema Muscular Completo (4 Vistas com Rótulos)", "regiao": "Corpo Inteiro", "arquivo": "01_visao_geral_infograficos/01_sistema_muscular_completo_4_vistas.jpg", "descricao": "Diagrama anatômico completo com vistas anterior, lateral esquerda, lateral direita e posterior."}, {"id": 2, "codigo": "02", "categoria_pasta": "01_visao_geral_infograficos", "categoria": "Visão Geral e Infográficos", "nome": "Infográfico com Close Regional (Modelo 1)", "regiao": "Corpo Inteiro / Detalhes", "arquivo": "01_visao_geral_infograficos/02_infografico_close_regional_v1.jpg", "descricao": "Prancha anatômica com destaques regionais para rosto, tronco, braço e perna."}, {"id": 3, "codigo": "03", "categoria_pasta": "01_visao_geral_infograficos", "categoria": "Visão Geral e Infográficos", "nome": "Infográfico com Close Regional (Modelo 2)", "regiao": "Corpo Inteiro / Detalhes", "arquivo": "01_visao_geral_infograficos/03_infografico_close_regional_v2.jpg", "descricao": "Variação de layout anatômico com detalhes ampliados de membros superiores e inferiores."}, {"id": 4, "codigo": "04", "categoria_pasta": "01_visao_geral_infograficos", "categoria": "Visão Geral e Infográficos", "nome": "Infográfico UI Modelo para App", "regiao": "Corpo Inteiro / Detalhes", "arquivo": "01_visao_geral_infograficos/04_infografico_modelo_ui_app.jpg", "descricao": "Layout estruturado de referência para interface de aplicativo fitness."}, {"id": 5, "codigo": "05", "categoria_pasta": "02_vistas_corporais_isoladas", "categoria": "Vistas Corporais Isoladas (Base Interativa)", "nome": "Vista Anterior (Frente)", "regiao": "Corpo Inteiro - Frente", "arquivo": "02_vistas_corporais_isoladas/05_vista_anterior_frente.jpg", "descricao": "Modelo 3D limpo sem textos da vista frontal para sobreposição de máscaras/SVG."}, {"id": 6, "codigo": "06", "categoria_pasta": "02_vistas_corporais_isoladas", "categoria": "Vistas Corporais Isoladas (Base Interativa)", "nome": "Vista Lateral Esquerda", "regiao": "Corpo Inteiro - Lateral Esquerda", "arquivo": "02_vistas_corporais_isoladas/06_vista_lateral_esquerda.jpg", "descricao": "Modelo 3D limpo sem textos do perfil esquerdo."}, {"id": 7, "codigo": "07", "categoria_pasta": "02_vistas_corporais_isoladas", "categoria": "Vistas Corporais Isoladas (Base Interativa)", "nome": "Vista Lateral Direita", "regiao": "Corpo Inteiro - Lateral Direita", "arquivo": "02_vistas_corporais_isoladas/07_vista_lateral_direita.jpg", "descricao": "Modelo 3D limpo sem textos do perfil direito."}, {"id": 8, "codigo": "08", "categoria_pasta": "02_vistas_corporais_isoladas", "categoria": "Vistas Corporais Isoladas (Base Interativa)", "nome": "Vista Posterior (Costas)", "regiao": "Corpo Inteiro - Costas", "arquivo": "02_vistas_corporais_isoladas/08_vista_posterior_costas.jpg", "descricao": "Modelo 3D limpo sem textos da vista posterior."}, {"id": 9, "codigo": "09", "categoria_pasta": "03_bases_regionais_neutras", "categoria": "Bases Regionais (Estado Neutro)", "nome": "Base Tronco Anterior (Peitoral, Ombros e Abdômen)", "regiao": "Tronco Anterior", "arquivo": "03_bases_regionais_neutras/09_base_tronco_anterior.jpg", "descricao": "Recorte anatômico neutro da parte superior frontal."}, {"id": 10, "codigo": "10", "categoria_pasta": "03_bases_regionais_neutras", "categoria": "Bases Regionais (Estado Neutro)", "nome": "Base Tronco Posterior (Costas)", "regiao": "Costas", "arquivo": "03_bases_regionais_neutras/10_base_tronco_posterior.jpg", "descricao": "Recorte anatômico neutro da musculatura posterior do tronco."}, {"id": 11, "codigo": "11", "categoria_pasta": "03_bases_regionais_neutras", "categoria": "Bases Regionais (Estado Neutro)", "nome": "Base Membro Superior (Braço e Antebraço)", "regiao": "Braços", "arquivo": "03_bases_regionais_neutras/11_base_braco_antebraco.jpg", "descricao": "Recorte anatômico neutro de braço, antebraço e mão."}, {"id": 12, "codigo": "12", "categoria_pasta": "03_bases_regionais_neutras", "categoria": "Bases Regionais (Estado Neutro)", "nome": "Base Quadril, Glúteos e Coxas", "regiao": "Quadril e Coxas", "arquivo": "03_bases_regionais_neutras/12_base_gluteos_coxas.jpg", "descricao": "Recorte anatômico neutro da região pélvica, glútea e femoral."}, {"id": 13, "codigo": "13", "categoria_pasta": "03_bases_regionais_neutras", "categoria": "Bases Regionais (Estado Neutro)", "nome": "Base Perna Inferior e Panturrilha", "regiao": "Pernas Inferiores", "arquivo": "03_bases_regionais_neutras/13_base_perna_panturrilha.jpg", "descricao": "Recorte anatômico neutro de joelho, canela, panturrilha e pé."}, {"id": 14, "codigo": "14", "categoria_pasta": "04_peitoral_ombros_pescoco", "categoria": "Peitoral, Ombros e Pescoço", "nome": "Peitoral Maior", "regiao": "Peitoral", "arquivo": "04_peitoral_ombros_pescoco/14_peitoral_maior.jpg", "descricao": "Músculo principal do tórax anterior; responsável por adução e flexão horizontal do ombro."}, {"id": 15, "codigo": "15", "categoria_pasta": "04_peitoral_ombros_pescoco", "categoria": "Peitoral, Ombros e Pescoço", "nome": "Deltóides (Geral)", "regiao": "Ombros", "arquivo": "04_peitoral_ombros_pescoco/15_deltoides_geral.jpg", "descricao": "Conjunto completo do músculo deltoide que recobre a articulação do ombro."}, {"id": 16, "codigo": "16", "categoria_pasta": "04_peitoral_ombros_pescoco", "categoria": "Peitoral, Ombros e Pescoço", "nome": "Deltóide Anterior", "regiao": "Ombros", "arquivo": "04_peitoral_ombros_pescoco/16_deltoide_anterior.jpg", "descricao": "Porção frontal do deltoide; atua na flexão do ombro e movimentos de empurrar."}, {"id": 17, "codigo": "17", "categoria_pasta": "04_peitoral_ombros_pescoco", "categoria": "Peitoral, Ombros e Pescoço", "nome": "Deltóide Lateral (Médio)", "regiao": "Ombros", "arquivo": "04_peitoral_ombros_pescoco/17_deltoide_lateral.jpg", "descricao": "Porção lateral do deltoide; principal motor da abdução do braço."}, {"id": 18, "codigo": "18", "categoria_pasta": "04_peitoral_ombros_pescoco", "categoria": "Peitoral, Ombros e Pescoço", "nome": "Esternocleidomastóideo (Pescoço)", "regiao": "Pescoço", "arquivo": "04_peitoral_ombros_pescoco/18_esternocleidomastoideo_pescoco.jpg", "descricao": "Musculatura cervical anterior e lateral responsável pela flexão e rotação da cabeça."}, {"id": 19, "codigo": "19", "categoria_pasta": "05_costas_manguito_rotador", "categoria": "Costas e Manguito Rotador", "nome": "Latíssimo do Dorso (Dorsal)", "regiao": "Costas", "arquivo": "05_costas_manguito_rotador/19_latissimo_do_dorso.jpg", "descricao": "Músculo largo das costas; atua na extensão, adução e rotação medial do ombro."}, {"id": 20, "codigo": "20", "categoria_pasta": "05_costas_manguito_rotador", "categoria": "Costas e Manguito Rotador", "nome": "Trapézio", "regiao": "Costas Superiores", "arquivo": "05_costas_manguito_rotador/20_trapezio.jpg", "descricao": "Músculo cervico-torácico responsável pela elevação, retração e depressão escapular."}, {"id": 21, "codigo": "21", "categoria_pasta": "05_costas_manguito_rotador", "categoria": "Costas e Manguito Rotador", "nome": "Rombóides (Maior e Menor)", "regiao": "Costas Superiores", "arquivo": "05_costas_manguito_rotador/21_romboides.jpg", "descricao": "Músculos interescapulares que realizam a retração e estabilização das escápulas."}, {"id": 22, "codigo": "22", "categoria_pasta": "05_costas_manguito_rotador", "categoria": "Costas e Manguito Rotador", "nome": "Eretor da Espinha (Lombar)", "regiao": "Lombar", "arquivo": "05_costas_manguito_rotador/22_eretor_da_espinha.jpg", "descricao": "Coluna muscular paravertebral responsável pela extensão e sustentação do tronco."}, {"id": 23, "codigo": "23", "categoria_pasta": "05_costas_manguito_rotador", "categoria": "Costas e Manguito Rotador", "nome": "Quadrado Lombar", "regiao": "Lombar", "arquivo": "05_costas_manguito_rotador/23_quadrado_lombar.jpg", "descricao": "Estabilizador profundo da região lombar e da pelve; auxilia na inclinação lateral."}, {"id": 24, "codigo": "24", "categoria_pasta": "05_costas_manguito_rotador", "categoria": "Costas e Manguito Rotador", "nome": "Redondo Maior e Deltóide Posterior", "regiao": "Costas / Ombro Posterior", "arquivo": "05_costas_manguito_rotador/24_redondo_maior_deltoide_posterior.jpg", "descricao": "Complexo posterior do ombro e axila; atua na extensão e abdução horizontal."}, {"id": 25, "codigo": "25", "categoria_pasta": "05_costas_manguito_rotador", "categoria": "Costas e Manguito Rotador", "nome": "Supraespinal (Manguito Rotador)", "regiao": "Manguito Rotador", "arquivo": "05_costas_manguito_rotador/25_supraespinal.jpg", "descricao": "Músculo superior da escápula que inicia a abdução do ombro e estabiliza a cabeça umeral."}, {"id": 26, "codigo": "26", "categoria_pasta": "05_costas_manguito_rotador", "categoria": "Costas e Manguito Rotador", "nome": "Infraespinal (Manguito Rotador)", "regiao": "Manguito Rotador", "arquivo": "05_costas_manguito_rotador/26_infraespinal.jpg", "descricao": "Principal rotador externo do ombro na fossa infraespinal da escápula."}, {"id": 27, "codigo": "27", "categoria_pasta": "05_costas_manguito_rotador", "categoria": "Costas e Manguito Rotador", "nome": "Redondo Menor (Manguito Rotador)", "regiao": "Manguito Rotador", "arquivo": "05_costas_manguito_rotador/27_redondo_menor.jpg", "descricao": "Músculo auxiliar da rotação externa e estabilização posterior do ombro."}, {"id": 28, "codigo": "28", "categoria_pasta": "06_abdomen_core", "categoria": "Abdômen e Core", "nome": "Reto Abdominal", "regiao": "Abdômen", "arquivo": "06_abdomen_core/28_reto_abdominal.jpg", "descricao": "Músculo anterior do abdômen responsável pela flexão da coluna toracolombar."}, {"id": 29, "codigo": "29", "categoria_pasta": "06_abdomen_core", "categoria": "Abdômen e Core", "nome": "Oblíquos Externos", "regiao": "Abdômen Lateral", "arquivo": "06_abdomen_core/29_obliquos_externos.jpg", "descricao": "Musculatura lateral do tronco; atua na rotação e flexão lateral do tronco."}, {"id": 30, "codigo": "30", "categoria_pasta": "06_abdomen_core", "categoria": "Abdômen e Core", "nome": "Transverso do Abdômen", "regiao": "Core Profundo", "arquivo": "06_abdomen_core/30_transverso_do_abdomen.jpg", "descricao": "Cinta abdominal profunda responsável pela estabilização intra-abdominal e lombar."}, {"id": 31, "codigo": "31", "categoria_pasta": "06_abdomen_core", "categoria": "Abdômen e Core", "nome": "Serrátil Anterior", "regiao": "Tórax Lateral", "arquivo": "06_abdomen_core/31_serratil_anterior.jpg", "descricao": "Músculo lateral das costelas que realiza a protração e rotação superior da escápula."}, {"id": 32, "codigo": "32", "categoria_pasta": "07_bracos_antebracos", "categoria": "Braços e Antebraços", "nome": "Bíceps Braquial", "regiao": "Braço Anterior", "arquivo": "07_bracos_antebracos/32_biceps_braquial.jpg", "descricao": "Músculo flexor do cotovelo e supinador do antebraço."}, {"id": 33, "codigo": "33", "categoria_pasta": "07_bracos_antebracos", "categoria": "Braços e Antebraços", "nome": "Coracobraquial e Cabeça Curta do Bíceps", "regiao": "Braço Medial/Anterior", "arquivo": "07_bracos_antebracos/33_coracobraquial_cabeca_curta_biceps.jpg", "descricao": "Porção medial anterior do braço; auxilia na flexão e adução do ombro e flexão do cotovelo."}, {"id": 34, "codigo": "34", "categoria_pasta": "07_bracos_antebracos", "categoria": "Braços e Antebraços", "nome": "Braquial", "regiao": "Braço Profundo", "arquivo": "07_bracos_antebracos/34_braquial.jpg", "descricao": "Flexor puro do cotovelo situado sob o bíceps braquial."}, {"id": 35, "codigo": "35", "categoria_pasta": "07_bracos_antebracos", "categoria": "Braços e Antebraços", "nome": "Tríceps Braquial (Geral)", "regiao": "Braço Posterior", "arquivo": "07_bracos_antebracos/35_triceps_braquial_geral.jpg", "descricao": "Principal extensor do cotovelo cobrindo a região posterior do braço."}, {"id": 36, "codigo": "36", "categoria_pasta": "07_bracos_antebracos", "categoria": "Braços e Antebraços", "nome": "Cabeça Longa do Tríceps", "regiao": "Braço Posterior Medial", "arquivo": "07_bracos_antebracos/36_cabeca_longa_triceps.jpg", "descricao": "Porção biarticular do tríceps; atua na extensão do cotovelo e extensão do ombro."}, {"id": 37, "codigo": "37", "categoria_pasta": "07_bracos_antebracos", "categoria": "Braços e Antebraços", "nome": "Antebraço (Geral)", "regiao": "Antebraço", "arquivo": "07_bracos_antebracos/37_antebraco_geral.jpg", "descricao": "Conjunto muscular responsável pela preensão manual e movimentos do punho."}, {"id": 38, "codigo": "38", "categoria_pasta": "07_bracos_antebracos", "categoria": "Braços e Antebraços", "nome": "Braquiorradial", "regiao": "Antebraço Lateral", "arquivo": "07_bracos_antebracos/38_braquiorradial.jpg", "descricao": "Músculo lateral do antebraço; flexiona o cotovelo especialmente em pegada neutra."}, {"id": 39, "codigo": "39", "categoria_pasta": "07_bracos_antebracos", "categoria": "Braços e Antebraços", "nome": "Flexores do Antebraço", "regiao": "Antebraço Anterior", "arquivo": "07_bracos_antebracos/39_flexores_do_antebraco.jpg", "descricao": "Grupo flexor do punho e dos dedos; essencial para força de pegada."}, {"id": 40, "codigo": "40", "categoria_pasta": "07_bracos_antebracos", "categoria": "Braços e Antebraços", "nome": "Extensores do Antebraço", "regiao": "Antebraço Posterior", "arquivo": "07_bracos_antebracos/40_extensores_do_antebraco.jpg", "descricao": "Grupo extensor do punho e dos dedos na face posterior do antebraço."}, {"id": 41, "codigo": "41", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Glúteo Máximo", "regiao": "Glúteos", "arquivo": "08_gluteos_quadril_coxas/41_gluteo_maximo.jpg", "descricao": "Maior músculo glúteo; principal extensor e rotador externo do quadril."}, {"id": 42, "codigo": "42", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Glúteo Médio", "regiao": "Quadril Lateral", "arquivo": "08_gluteos_quadril_coxas/42_gluteo_medio.jpg", "descricao": "Principal abdutor do quadril e estabilizador pélvico durante o apoio unipodal."}, {"id": 43, "codigo": "43", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Tensor da Fáscia Lata", "regiao": "Quadril Anterolateral", "arquivo": "08_gluteos_quadril_coxas/43_tensor_da_fascia_lata.jpg", "descricao": "Atua na abdução, flexão e rotação medial do quadril junto ao trato iliotibial."}, {"id": 44, "codigo": "44", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Quadríceps (Geral)", "regiao": "Coxa Anterior", "arquivo": "08_gluteos_quadril_coxas/44_quadriceps_geral.jpg", "descricao": "Grupo extensor do joelho composto por reto femoral e vastos."}, {"id": 45, "codigo": "45", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Vasto Medial", "regiao": "Coxa Anteromedial", "arquivo": "08_gluteos_quadril_coxas/45_vasto_medial.jpg", "descricao": "Porção medial distal do quadríceps; importante na extensão final e estabilidade patelar."}, {"id": 46, "codigo": "46", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Isquiotibiais (Geral)", "regiao": "Coxa Posterior", "arquivo": "08_gluteos_quadril_coxas/46_isquiotibiais_geral.jpg", "descricao": "Grupo posterior da coxa responsável pela flexão do joelho e extensão do quadril."}, {"id": 47, "codigo": "47", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Bíceps Femoral", "regiao": "Coxa Posterolateral", "arquivo": "08_gluteos_quadril_coxas/47_biceps_femoral.jpg", "descricao": "Porção lateral dos isquiotibiais; flexiona o joelho e estende o quadril."}, {"id": 48, "codigo": "48", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Adutores da Coxa", "regiao": "Coxa Medial", "arquivo": "08_gluteos_quadril_coxas/48_adutores_da_coxa.jpg", "descricao": "Grupo medial responsável pela adução do quadril."}, {"id": 49, "codigo": "49", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Grácil", "regiao": "Coxa Medial", "arquivo": "08_gluteos_quadril_coxas/49_gracil.jpg", "descricao": "Músculo longo e superficial da face medial da coxa; aduz o quadril e flexiona o joelho."}, {"id": 50, "codigo": "50", "categoria_pasta": "08_gluteos_quadril_coxas", "categoria": "Glúteos, Quadril e Coxas", "nome": "Sartório", "regiao": "Coxa Anterior Oblíqua", "arquivo": "08_gluteos_quadril_coxas/50_sartorio.jpg", "descricao": "Músculo mais longo do corpo humano; cruza obliquamente a coxa auxiliando flexão e rotação externa."}, {"id": 51, "codigo": "51", "categoria_pasta": "09_pernas_panturrilhas", "categoria": "Pernas Inferiores e Panturrilhas", "nome": "Gastrocnêmio (Panturrilha Superficial)", "regiao": "Panturrilha", "arquivo": "09_pernas_panturrilhas/51_gastrocnemio.jpg", "descricao": "Porção superficial biarticular da panturrilha; realiza flexão plantar do tornozelo."}, {"id": 52, "codigo": "52", "categoria_pasta": "09_pernas_panturrilhas", "categoria": "Pernas Inferiores e Panturrilhas", "nome": "Sóleo (Panturrilha Profunda)", "regiao": "Panturrilha Profunda", "arquivo": "09_pernas_panturrilhas/52_soleo.jpg", "descricao": "Músculo profundo da panturrilha ativo na flexão plantar, especialmente com joelho flexionado."}, {"id": 53, "codigo": "53", "categoria_pasta": "09_pernas_panturrilhas", "categoria": "Pernas Inferiores e Panturrilhas", "nome": "Tibial Anterior", "regiao": "Perna Anterior (Canela)", "arquivo": "09_pernas_panturrilhas/53_tibial_anterior.jpg", "descricao": "Principal dorsiflexor do tornozelo e inversor do pé."}, {"id": 54, "codigo": "54", "categoria_pasta": "09_pernas_panturrilhas", "categoria": "Pernas Inferiores e Panturrilhas", "nome": "Fibulares Longo e Curto", "regiao": "Perna Lateral", "arquivo": "09_pernas_panturrilhas/54_fibulares_longo_e_curto.jpg", "descricao": "Músculos laterais da perna responsáveis pela eversão do pé e estabilidade lateral do tornozelo."}];
+    const ORIG_ICONS = [{"id": 1, "codigo": "01", "categoria": "Peitoral, Ombros e Pescoço", "nome": "Peitoral Maior", "arquivo": "01_peitoral_ombros_pescoco/01_icone_peitoral_maior.jpg"}, {"id": 2, "codigo": "02", "categoria": "Peitoral, Ombros e Pescoço", "nome": "Deltóides (Ombros)", "arquivo": "01_peitoral_ombros_pescoco/02_icone_deltoides.jpg"}, {"id": 3, "codigo": "03", "categoria": "Peitoral, Ombros e Pescoço", "nome": "Pescoço (Esternocleidomastóideo)", "arquivo": "01_peitoral_ombros_pescoco/03_icone_pescoco.jpg"}, {"id": 4, "codigo": "04", "categoria": "Costas e Manguito Rotador", "nome": "Latíssimo do Dorso (Dorsal)", "arquivo": "02_costas_manguito_rotador/04_icone_latissimo_do_dorso.jpg"}, {"id": 5, "codigo": "05", "categoria": "Costas e Manguito Rotador", "nome": "Trapézio", "arquivo": "02_costas_manguito_rotador/05_icone_trapezio.jpg"}, {"id": 6, "codigo": "06", "categoria": "Costas e Manguito Rotador", "nome": "Lombar (Eretor da Espinha)", "arquivo": "02_costas_manguito_rotador/06_icone_lombar_eretor_espinha.jpg"}, {"id": 7, "codigo": "07", "categoria": "Costas e Manguito Rotador", "nome": "Manguito Rotador", "arquivo": "02_costas_manguito_rotador/07_icone_manguito_rotador.jpg"}, {"id": 8, "codigo": "08", "categoria": "Abdômen e Core", "nome": "Reto Abdominal", "arquivo": "03_abdomen_core/08_icone_reto_abdominal.jpg"}, {"id": 9, "codigo": "09", "categoria": "Abdômen e Core", "nome": "Oblíquos", "arquivo": "03_abdomen_core/09_icone_obliquos.jpg"}, {"id": 10, "codigo": "10", "categoria": "Braços e Antebraços", "nome": "Bíceps", "arquivo": "04_bracos_antebracos/10_icone_biceps.jpg"}, {"id": 11, "codigo": "11", "categoria": "Braços e Antebraços", "nome": "Tríceps", "arquivo": "04_bracos_antebracos/11_icone_triceps.jpg"}, {"id": 12, "codigo": "12", "categoria": "Braços e Antebraços", "nome": "Antebraço", "arquivo": "04_bracos_antebracos/12_icone_antebraco.jpg"}, {"id": 13, "codigo": "13", "categoria": "Glúteos, Coxas e Pernas", "nome": "Glúteo Máximo", "arquivo": "05_gluteos_coxas_pernas/13_icone_gluteo_maximo.jpg"}, {"id": 14, "codigo": "14", "categoria": "Glúteos, Coxas e Pernas", "nome": "Quadríceps", "arquivo": "05_gluteos_coxas_pernas/14_icone_quadriceps.jpg"}, {"id": 15, "codigo": "15", "categoria": "Glúteos, Coxas e Pernas", "nome": "Isquiotibiais", "arquivo": "05_gluteos_coxas_pernas/15_icone_isquiotibiais.jpg"}, {"id": 16, "codigo": "16", "categoria": "Glúteos, Coxas e Pernas", "nome": "Adutores da Coxa", "arquivo": "05_gluteos_coxas_pernas/16_icone_adutores_da_coxa.jpg"}, {"id": 17, "codigo": "17", "categoria": "Glúteos, Coxas e Pernas", "nome": "Gastrocnêmio (Panturrilha)", "arquivo": "05_gluteos_coxas_pernas/17_icone_gastrocnemio.jpg"}, {"id": 18, "codigo": "18", "categoria": "Glúteos, Coxas e Pernas", "nome": "Tibial Anterior (Canela)", "arquivo": "05_gluteos_coxas_pernas/18_icone_tibial_anterior.jpg"}];
+    const UI_ICONS = [{"name": "settings", "label": "Ajustes", "svg": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>"}, {"name": "house", "label": "Início", "svg": "<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>"}, {"name": "heart-pulse", "label": "Saúde / pulso", "svg": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/><path d=\"M3.22 13H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27\"/>"}, {"name": "utensils", "label": "Refeição / diário", "svg": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\"/><path d=\"M7 2v20\"/><path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\"/>"}, {"name": "dumbbell", "label": "Treino / musculação", "svg": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\"/><path d=\"m2.5 21.5 1.4-1.4\"/><path d=\"m20.1 3.9 1.4-1.4\"/><path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\"/><path d=\"m9.6 14.4 4.8-4.8\"/>"}, {"name": "clipboard-list", "label": "Cadastros", "svg": "<rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/><path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/><path d=\"M12 11h4\"/><path d=\"M12 16h4\"/><path d=\"M8 11h.01\"/><path d=\"M8 16h.01\"/>"}, {"name": "weight", "label": "Peso", "svg": "<circle cx=\"12\" cy=\"5\" r=\"3\"/><path d=\"M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z\"/>"}, {"name": "droplet", "label": "Água", "svg": "<path d=\"M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5S5 13 5 15a7 7 0 0 0 7 7\"/>"}, {"name": "flag", "label": "Meta do dia", "svg": "<path d=\"M4 22V4a1 1 0 0 1 .4-.8A6 6 0 0 1 8 2c3 0 5 2 7.333 2q2 0 3.067-.8A1 1 0 0 1 20 4v10a1 1 0 0 1-.4.8A6 6 0 0 1 16 16c-3 0-5-2-8-2a6 6 0 0 0-4 1.528\"/>"}, {"name": "flame", "label": "Exercício / calorias", "svg": "<path d=\"M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4\"/>"}, {"name": "list-checks", "label": "Regras da dieta", "svg": "<path d=\"M13 5h8\"/><path d=\"M13 12h8\"/><path d=\"M13 19h8\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"m3 7 2 2 4-4\"/>"}, {"name": "lock", "label": "Bloqueio por PIN", "svg": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>"}, {"name": "award", "label": "Conquista final", "svg": "<path d=\"m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\"/><circle cx=\"12\" cy=\"8\" r=\"6\"/>"}, {"name": "trophy", "label": "Marco de peso", "svg": "<path d=\"M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2\"/><path d=\"M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2\"/><path d=\"M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3\"/><path d=\"M4 22h16\"/><path d=\"M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z\"/><path d=\"M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3\"/>"}, {"name": "coffee", "label": "Café da manhã / botão Apoiar", "svg": "<path d=\"M10 2v2\"/><path d=\"M14 2v2\"/><path d=\"M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1\"/><path d=\"M6 2v2\"/>"}, {"name": "sandwich", "label": "Lanche", "svg": "<path d=\"m2.37 11.223 8.372-6.777a2 2 0 0 1 2.516 0l8.371 6.777\"/><path d=\"M21 15a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-5.25\"/><path d=\"M3 15a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h9\"/><path d=\"m6.67 15 6.13 4.6a2 2 0 0 0 2.8-.4l3.15-4.2\"/><rect width=\"20\" height=\"4\" x=\"2\" y=\"11\" rx=\"1\"/>"}, {"name": "soup", "label": "Jantar", "svg": "<path d=\"M11.248 3c.273.1.808.53.747 1.36-.05.83-.938 1.2-.989 2.02-.06.78.333 1.24.727 1.62\"/><path d=\"M16.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.725 1.62\"/><path d=\"M19.5 12 22 6\"/><path d=\"M4 12a1 1 0 00-.99 1.133A9 9 0 0012 21a9 9 0 008.99-7.867A1 1 0 0020 12z\"/><path d=\"M6.252 3c.268.1.794.53.745 1.36-.06.83-.923 1.2-.993 2.02-.05.78.338 1.24.735 1.62\"/><path d=\"M7 21h10\"/>"}, {"name": "person-walking", "label": "Caminhada", "svg": "<path d=\"m17 21-1.774-4.119a2 2 0 00-.694-.85l-2.275-1.584a2 2 0 01-.74-2.317L13 8\"/><path d=\"m6 21 2.429-1.62a2 2 0 00.788-1.031l.442-1.325\"/><path d=\"m7 12 1.16-2.32a2 2 0 011.046-.962l1.436-.575A2 2 0 0111.385 8h2.174a2 2 0 011.897 1.367l.282.847a2 2 0 001.003 1.156L18 12\"/><circle cx=\"14\" cy=\"4\" r=\"1\" fill=\"currentColor\"/>"}, {"name": "mountain", "label": "Trilha", "svg": "<path d=\"m8 3 4 8 5-5 5 15H2z\"/>"}, {"name": "person-running", "label": "Corrida", "svg": "<path d=\"M14 21v-3.599a2 2 0 00-.857-1.64l-1.886-1.314a2 2 0 01-.74-2.317L12 8\"/><path d=\"M19 11h-2.173a1 1 0 01-.835-.45L14.904 8.9a2 2 0 00-1.67-.9H9.597a2 2 0 00-1.485.66L6 11\"/><path d=\"M4 19h2.354a2 2 0 001.725-.988l.58-.988\"/><circle cx=\"13\" cy=\"4\" r=\"1\" fill=\"currentColor\"/>"}, {"name": "person-cycling", "label": "Bicicleta", "svg": "<path d=\"M12 17.5v-2.672a2 2 0 00-.586-1.414l-2.006-2.006a.5.5 0 01.053-.754l3.116-2.337a.5.5 0 01.716.123l1.113 1.67a2 2 0 001.664.89H17\"/><circle cx=\"16\" cy=\"5\" r=\"1\" fill=\"currentColor\"/><circle cx=\"18.5\" cy=\"17.5\" r=\"3.5\"/><circle cx=\"5.5\" cy=\"17.5\" r=\"3.5\"/>"}, {"name": "person-swimming", "label": "Natação", "svg": "<path d=\"m11 10-4 5\"/><path d=\"M2 15q2.5 2 5 0t5 0 5 0 5 0\"/><path d=\"M2 20q2.5 2 5 0t5 0 5 0 5 0\"/><path d=\"M6 4s.17 4.706 5 6c.978.262 2.092.617 2.745 1C16.315 12.507 17 15 17 15\"/><circle cx=\"14.914\" cy=\"6.414\" r=\"1\" fill=\"currentColor\"/>"}, {"name": "goal", "label": "Futebol", "svg": "<path d=\"M12 13V2l8 4-8 4\"/><path d=\"M20.561 10.222a9 9 0 1 1-12.55-5.29\"/><path d=\"M8.002 9.997a5 5 0 1 0 8.9 2.02\"/>"}, {"name": "basketball", "label": "Basquete", "svg": "<path d=\"M19 4.9 5 19.1\"/><path d=\"M2 12A10 10 0 0012 2\"/><path d=\"M22 12a10 10 0 00-10 10\"/><path d=\"m5 4.9 14 14.2\"/><circle cx=\"12\" cy=\"12\" r=\"10\"/>"}, {"name": "tennis-ball", "label": "Tênis", "svg": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M2 12A10 10 0 0012 2\"/><path d=\"M22 12a10 10 0 00-10 10\"/>"}, {"name": "music", "label": "Dança", "svg": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\"/><circle cx=\"18\" cy=\"16\" r=\"3\"/><circle cx=\"6\" cy=\"19\" r=\"3\"/>"}, {"name": "footprints", "label": "Escada / elíptico", "svg": "<path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0\"/><path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0\"/><path d=\"M16 17h4\"/><path d=\"M4 13h4\"/>"}, {"name": "flower-2", "label": "Yoga / alongamento", "svg": "<path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\"/><circle cx=\"12\" cy=\"8\" r=\"2\"/><path d=\"M12 10v12\"/><path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5\"/><path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5\"/>"}, {"name": "boxing-glove", "label": "Luta", "svg": "<path d=\"M12 17h3\"/><path d=\"M5 7a2 2 0 00-2 2v2.5a5.5 5.5 0 004.1 5.32c.501.132.9.554.9 1.072V20a2 2 0 002 2h7a2 2 0 002-2v-2a1 1 0 01.293-.707C20.293 16.293 21 14 21 12V7a5 5 0 00-5-5h-4a5 5 0 00-5 5z\"/><path d=\"M7 7v4\"/>"}, {"name": "zap", "label": "Outro / energia", "svg": "<path d=\"M15.914 4a1.5 1.5 0 00-2.474-1.561l-9 9A1.5 1.5 0 005.5 14h4.002a.5.5 0 01.471.666L8.086 20a1.5 1.5 0 002.475 1.56l9-9A1.5 1.5 0 0018.5 10h-3.997a.5.5 0 01-.472-.667z\"/>"}, {"name": "moon", "label": "Descanso", "svg": "<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>"}, {"name": "calendar-days", "label": "Semana / calendário", "svg": "<path d=\"M8 2v3\"/><path d=\"M16 2v3\"/><rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18\"/><path d=\"M8 13h.01\"/><path d=\"M12 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M8 17h.01\"/><path d=\"M12 17h.01\"/><path d=\"M16 17h.01\"/>"}, {"name": "search", "label": "Busca", "svg": "<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>"}, {"name": "check", "label": "Feito", "svg": "<path d=\"M20 6 9 17l-5-5\"/>"}, {"name": "hourglass", "label": "Quase pronto", "svg": "<path d=\"M5 22h14\"/><path d=\"M5 2h14\"/><path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\"/><path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\"/>"}, {"name": "minus", "label": "Diminuir / sem registro", "svg": "<path d=\"M5 12h14\"/>"}, {"name": "plus", "label": "Adicionar", "svg": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>"}, {"name": "x", "label": "Fechar / remover", "svg": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>"}, {"name": "chevron-left", "label": "Voltar", "svg": "<path d=\"m15 18-6-6 6-6\"/>"}, {"name": "chevron-right", "label": "Avançar", "svg": "<path d=\"m9 18 6-6-6-6\"/>"}, {"name": "chevron-down", "label": "Expandir", "svg": "<path d=\"m6 9 6 6 6-6\"/>"}, {"name": "timer", "label": "Descanso / cronômetro", "svg": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>"}, {"name": "eye", "label": "Mostrar senha", "svg": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>"}, {"name": "eye-off", "label": "Ocultar senha", "svg": "<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49\"/><path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\"/><path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\"/><path d=\"m2 2 20 20\"/>"}, {"name": "fingerprint", "label": "Biometria", "svg": "<path d=\"M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4\"/><path d=\"M14 13.12c0 2.38 0 6.38-1 8.88\"/><path d=\"M17.29 21.02c.12-.6.43-2.3.5-3.02\"/><path d=\"M2 12a10 10 0 0 1 18-6\"/><path d=\"M2 16h.01\"/><path d=\"M21.8 16c.2-2 .131-5.354 0-6\"/><path d=\"M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2\"/><path d=\"M8.65 22c.21-.66.45-1.32.57-2\"/><path d=\"M9 6.8a6 6 0 0 1 9 5.2v2\"/>"}, {"name": "delete", "label": "Apagar dígito do PIN", "svg": "<path d=\"M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z\"/><path d=\"m12 9 6 6\"/><path d=\"m18 9-6 6\"/>"}, {"name": "smartphone", "label": "Dispositivo / instalar", "svg": "<rect x=\"6\" y=\"2\" width=\"12\" height=\"20\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>"}, {"name": "download", "label": "Instalar app", "svg": "<path d=\"M12 15V3\"/><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/>"}, {"name": "heart-handshake", "label": "Apoiar", "svg": "<path d=\"M19.414 14.414C21 12.828 22 11.5 22 9.5a5.5 5.5 0 0 0-9.591-3.676.6.6 0 0 1-.818.001A5.5 5.5 0 0 0 2 9.5c0 2.3 1.5 4 3 5.5l5.535 5.362a2 2 0 0 0 2.879.052 2.12 2.12 0 0 0-.004-3 2.124 2.124 0 1 0 3-3 2.124 2.124 0 0 0 3.004 0 2 2 0 0 0 0-2.828l-1.881-1.882a2.41 2.41 0 0 0-3.409 0l-1.71 1.71a2 2 0 0 1-2.828 0 2 2 0 0 1 0-2.828l2.823-2.762\"/>"}, {"name": "star", "label": "Avaliar", "svg": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>"}, {"name": "message-square-text", "label": "Sugerir / feedback", "svg": "<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/><path d=\"M7 11h10\"/><path d=\"M7 15h6\"/><path d=\"M7 7h8\"/>"}];
+
+    let currentActiveCat = 'all';
+    let currentSearchQuery = '';
+
+    document.getElementById('totalMusclesCount').textContent = ORIG_MUSCLES.length;
+
+    function renderOrigMuscles() {
+      const grid = document.getElementById('origMusclesGrid');
+      grid.innerHTML = '';
+      const q = currentSearchQuery.toLowerCase().trim();
+
+      const filtered = ORIG_MUSCLES.filter(m => {
+        const matchCat = currentActiveCat === 'all' || m.categoria === currentActiveCat || (currentActiveCat.includes('Infográficos') && m.categoria.includes('Infográficos'));
+        if (!matchCat) return false;
+        if (!q) return true;
+        return (m.nome || '').toLowerCase().includes(q) || (m.regiao || '').toLowerCase().includes(q) || (m.descricao || '').toLowerCase().includes(q);
+      });
+
+      filtered.forEach(m => {
+        const card = document.createElement('div');
+        card.className = 'orig-muscle-card';
+        const imgPath = 'assets/musculos/' + m.arquivo;
+        card.innerHTML = `
+          <div class="orig-muscle-thumb">
+            <span class="orig-muscle-badge">#${m.codigo}</span>
+            <img src="${imgPath}" alt="${m.nome}" loading="lazy">
+          </div>
+          <div class="orig-muscle-body">
+            <div class="orig-muscle-title">${m.nome}</div>
+            <div class="orig-muscle-cat">${m.regiao}</div>
+            <div class="orig-muscle-desc">${m.descricao || ''}</div>
+            <div class="orig-muscle-path">${imgPath}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function filterMuscleCat(cat, btn) {
+      currentActiveCat = cat;
+      document.querySelectorAll('.btn-cat').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      renderOrigMuscles();
+    }
+
+    function searchMuscles(q) {
+      currentSearchQuery = q;
+      renderOrigMuscles();
+    }
+
+    function renderOrigIcons() {
+      const grid = document.getElementById('origIconsGrid');
+      grid.innerHTML = '';
+      ORIG_ICONS.forEach(ic => {
+        const card = document.createElement('div');
+        card.className = 'orig-muscle-card';
+        const imgPath = 'assets/icones_musculos/' + ic.arquivo;
+        card.innerHTML = `
+          <div class="orig-muscle-thumb" style="height:180px">
+            <span class="orig-muscle-badge">#${ic.codigo}</span>
+            <img src="${imgPath}" alt="${ic.nome}" loading="lazy">
+          </div>
+          <div class="orig-muscle-body">
+            <div class="orig-muscle-title">${ic.nome}</div>
+            <div class="orig-muscle-cat">${ic.categoria}</div>
+            <div class="orig-muscle-path">${imgPath}</div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function renderUiIcons() {
+      const c = document.getElementById('uiIconsGrid');
+      c.innerHTML = '';
+      UI_ICONS.forEach(ic => {
+        const card = document.createElement('div');
+        card.className = 'icon-card';
+        card.innerHTML = `
+          <div class="icon-preview"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic.svg}</svg></div>
+          <div class="icon-name">${ic.name}</div>
+          <div class="icon-cat">${ic.label}</div>
+        `;
+        c.appendChild(card);
+      });
+    }
+
+    function openTab(id, e) {
+      document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + id).classList.add('active');
+      if (e) e.target.classList.add('active');
+    }
+
+    // Inicialização
+    renderOrigMuscles();
+    renderOrigIcons();
+    renderUiIcons();
+  </script>
+</body>
+</html>
