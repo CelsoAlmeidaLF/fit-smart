@@ -6,9 +6,7 @@
   "scripts": {
     "test": "node --test test/",
     "sw:sync": "node tools/sync-sw.mjs",
-    "sw:check": "node tools/sync-sw.mjs --check",
-    "build": "tsc",
-    "typecheck": "tsc --noEmit"
+    "sw:check": "node tools/sync-sw.mjs --check"
   },
   "keywords": [
     "fitness",
@@ -18,8 +16,5 @@
     "nutrition"
   ],
   "author": "Systekna",
-  "license": "UNLICENSED",
-  "devDependencies": {
-    "typescript": "^5.7.2"
-  }
+  "license": "UNLICENSED"
 }
