@@ -157,6 +157,12 @@ if (typeof window !== 'undefined') {
       }
       metas.forEach(function(m,i){if(i>0)m.remove();else{m.removeAttribute("media");m.setAttribute("content",hex);}});
       document.documentElement.style.backgroundColor=hex;
+      var r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+      var scheme=(0.299*r+0.587*g+0.114*b)<128?"dark":"light";
+      document.documentElement.style.colorScheme=scheme;
+      var cm=document.querySelector("meta[name=color-scheme]");
+      if(!cm){cm=document.createElement("meta");cm.name="color-scheme";document.head.appendChild(cm);}
+      cm.setAttribute("content",scheme);
     }catch(e){}
   }
   if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",syncBars);else syncBars();
