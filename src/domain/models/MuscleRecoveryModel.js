@@ -11,7 +11,7 @@ export class MuscleRecoveryModel {
 
   static STATUS_ICONS = {
     ok: 'check',
-    warn: 'clock',
+    warn: 'hourglass',
     bad: 'moon',
     new: 'minus'
   };
@@ -72,49 +72,69 @@ export class MuscleRecoveryModel {
 
   static BODY_VIEW_LABELS = { front: 'anterior (frente)', back: 'posterior (costas)' };
 
-  /** Ícones regionais (data.zip > icones_musculos_app_fitness), usados só se o músculo não tiver foto própria */
-  static REGIONAL_ICON_RULES = [
-    [/pescoço/i, 'assets/icones_musculos/01_peitoral_ombros_pescoco/03_icone_pescoco.jpg'],
-    [/ombro/i, 'assets/icones_musculos/01_peitoral_ombros_pescoco/02_icone_deltoides.jpg'],
-    [/peitoral/i, 'assets/icones_musculos/01_peitoral_ombros_pescoco/01_icone_peitoral_maior.jpg'],
-    [/manguito|costas superiores/i, 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.jpg'],
-    [/lombar/i, 'assets/icones_musculos/02_costas_manguito_rotador/06_icone_lombar_eretor_espinha.jpg'],
-    [/costas/i, 'assets/icones_musculos/02_costas_manguito_rotador/04_icone_latissimo_do_dorso.jpg'],
-    [/lateral|tórax/i, 'assets/icones_musculos/03_abdomen_core/09_icone_obliquos.jpg'],
-    [/abd|core/i, 'assets/icones_musculos/03_abdomen_core/08_icone_reto_abdominal.jpg'],
-    [/braço posterior/i, 'assets/icones_musculos/04_bracos_antebracos/11_icone_triceps.jpg'],
-    [/braço/i, 'assets/icones_musculos/04_bracos_antebracos/10_icone_biceps.jpg'],
-    [/antebraço/i, 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.jpg'],
-    [/glúteo|quadril/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/13_icone_gluteo_maximo.jpg'],
-    [/coxa posterior|posterolateral/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/15_icone_isquiotibiais.jpg'],
-    [/coxa medial/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/16_icone_adutores_da_coxa.jpg'],
-    [/coxa/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/14_icone_quadriceps.jpg'],
-    [/panturrilha/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/17_icone_gastrocnemio.jpg'],
-    [/perna/i, 'assets/icones_musculos/05_gluteos_coxas_pernas/18_icone_tibial_anterior.jpg']
-  ];
+  /** Ícone original de data/icones_musculos_app_fitness por músculo (o do próprio ou o do grupo mais próximo) */
+  static MUSCLE_ICON_MAP = {
+    'peitoral-maior': 'assets/icones_musculos/01_peitoral_ombros_pescoco/01_icone_peitoral_maior.jpg',
+    'deltoides-geral': 'assets/icones_musculos/01_peitoral_ombros_pescoco/02_icone_deltoides.jpg',
+    'deltoide-anterior': 'assets/icones_musculos/01_peitoral_ombros_pescoco/02_icone_deltoides.jpg',
+    'deltoide-lateral': 'assets/icones_musculos/01_peitoral_ombros_pescoco/02_icone_deltoides.jpg',
+    'esternocleidomastoideo-pescoco': 'assets/icones_musculos/01_peitoral_ombros_pescoco/03_icone_pescoco.jpg',
+    'latissimo-do-dorso': 'assets/icones_musculos/02_costas_manguito_rotador/04_icone_latissimo_do_dorso.jpg',
+    'trapezio': 'assets/icones_musculos/02_costas_manguito_rotador/05_icone_trapezio.jpg',
+    'romboides': 'assets/icones_musculos/02_costas_manguito_rotador/05_icone_trapezio.jpg',
+    'eretor-da-espinha': 'assets/icones_musculos/02_costas_manguito_rotador/06_icone_lombar_eretor_espinha.jpg',
+    'quadrado-lombar': 'assets/icones_musculos/02_costas_manguito_rotador/06_icone_lombar_eretor_espinha.jpg',
+    'redondo-maior-deltoide-posterior': 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.jpg',
+    'supraespinal': 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.jpg',
+    'infraespinal': 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.jpg',
+    'redondo-menor': 'assets/icones_musculos/02_costas_manguito_rotador/07_icone_manguito_rotador.jpg',
+    'reto-abdominal': 'assets/icones_musculos/03_abdomen_core/08_icone_reto_abdominal.jpg',
+    'transverso-do-abdomen': 'assets/icones_musculos/03_abdomen_core/08_icone_reto_abdominal.jpg',
+    'obliquos-externos': 'assets/icones_musculos/03_abdomen_core/09_icone_obliquos.jpg',
+    'serratil-anterior': 'assets/icones_musculos/03_abdomen_core/09_icone_obliquos.jpg',
+    'biceps-braquial': 'assets/icones_musculos/04_bracos_antebracos/10_icone_biceps.jpg',
+    'coracobraquial-cabeca-curta-biceps': 'assets/icones_musculos/04_bracos_antebracos/10_icone_biceps.jpg',
+    'braquial': 'assets/icones_musculos/04_bracos_antebracos/10_icone_biceps.jpg',
+    'triceps-braquial-geral': 'assets/icones_musculos/04_bracos_antebracos/11_icone_triceps.jpg',
+    'cabeca-longa-triceps': 'assets/icones_musculos/04_bracos_antebracos/11_icone_triceps.jpg',
+    'antebraco-geral': 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.jpg',
+    'braquiorradial': 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.jpg',
+    'flexores-do-antebraco': 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.jpg',
+    'extensores-do-antebraco': 'assets/icones_musculos/04_bracos_antebracos/12_icone_antebraco.jpg',
+    'gluteo-maximo': 'assets/icones_musculos/05_gluteos_coxas_pernas/13_icone_gluteo_maximo.jpg',
+    'gluteo-medio': 'assets/icones_musculos/05_gluteos_coxas_pernas/13_icone_gluteo_maximo.jpg',
+    'tensor-da-fascia-lata': 'assets/icones_musculos/05_gluteos_coxas_pernas/13_icone_gluteo_maximo.jpg',
+    'quadriceps-geral': 'assets/icones_musculos/05_gluteos_coxas_pernas/14_icone_quadriceps.jpg',
+    'vasto-medial': 'assets/icones_musculos/05_gluteos_coxas_pernas/14_icone_quadriceps.jpg',
+    'sartorio': 'assets/icones_musculos/05_gluteos_coxas_pernas/14_icone_quadriceps.jpg',
+    'isquiotibiais-geral': 'assets/icones_musculos/05_gluteos_coxas_pernas/15_icone_isquiotibiais.jpg',
+    'biceps-femoral': 'assets/icones_musculos/05_gluteos_coxas_pernas/15_icone_isquiotibiais.jpg',
+    'adutores-da-coxa': 'assets/icones_musculos/05_gluteos_coxas_pernas/16_icone_adutores_da_coxa.jpg',
+    'gracil': 'assets/icones_musculos/05_gluteos_coxas_pernas/16_icone_adutores_da_coxa.jpg',
+    'gastrocnemio': 'assets/icones_musculos/05_gluteos_coxas_pernas/17_icone_gastrocnemio.jpg',
+    'soleo': 'assets/icones_musculos/05_gluteos_coxas_pernas/17_icone_gastrocnemio.jpg',
+    'tibial-anterior': 'assets/icones_musculos/05_gluteos_coxas_pernas/18_icone_tibial_anterior.jpg',
+    'fibulares-longo-e-curto': 'assets/icones_musculos/05_gluteos_coxas_pernas/18_icone_tibial_anterior.jpg'
+  };
 
   static getRegionalIconPath(muscle) {
-    const region = String((muscle && muscle.r) || '');
-    const rule = this.REGIONAL_ICON_RULES.find(([re]) => re.test(region));
-    return rule ? rule[1] : null;
+    return (muscle && this.MUSCLE_ICON_MAP[muscle.id]) || null;
   }
 
   /** Foto própria do músculo; se não houver, ícone regional; nunca desenho por código */
   static getMuscleImage(muscle) {
+    if (!muscle || !muscle.id) return null;
     return this.getMuscleIconPath(muscle.id) || this.getRegionalIconPath(muscle);
   }
 
-  static getStatusIconSvg(key) {
-    switch (key) {
-      case 'ok':
-        return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
-      case 'warn':
-        return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
-      case 'bad':
-        return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
-      default:
-        return '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/></svg>';
-    }
+  /** Nome do ícone Lucide de cada status: ok = check, warn = hourglass, bad = moon (descanso), novo = minus. */
+  static getStatusIconName(key) {
+    return { ok: 'check', warn: 'hourglass', bad: 'moon' }[key] || 'minus';
+  }
+
+  /** <svg> Lucide (18 px) do status, via fachada global FinancIcons (vazio fora do navegador). */
+  static getStatusIconSvg(key, size = 18) {
+    return globalThis.FinancIcons?.svg(this.getStatusIconName(key), { size }) ?? '';
   }
 
   /**
@@ -124,11 +144,25 @@ export class MuscleRecoveryModel {
     const fatigue = {};
 
     for (const w of workouts) {
-      const volume = {};
+      if (!w || typeof w !== 'object') continue;
+      const rawTime = w.timestamp ?? w.t;
+      let wTime = Number(rawTime);
+      if (!Number.isFinite(wTime) || wTime <= 0) {
+        if (typeof rawTime === 'string') {
+          const parsed = Date.parse(rawTime);
+          wTime = Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+        } else {
+          wTime = 0;
+        }
+      }
+      if (!wTime) continue;
+
+      const volume = Object.create(null);
       const exList = w.exercises || w.ex || [];
 
       exList.forEach(e => {
-        const setsCount = (e.sets || []).length;
+        if (!e) return;
+        const setsCount = Array.isArray(e.sets) ? e.sets.length : (Number.isFinite(Number(e.sets)) ? Math.max(0, Number(e.sets)) : 0);
         if (!setsCount) return;
 
         const pMuscle = e.primaryMuscleId || e.m;
@@ -138,27 +172,37 @@ export class MuscleRecoveryModel {
 
         const secMuscles = e.secondaryMuscleIds || e.sec || [];
         secMuscles.forEach(x => {
-          volume[x] = (volume[x] || 0) + setsCount * 0.5; // Sinérgicos recebem 50% de volume
+          if (x) volume[x] = (volume[x] || 0) + setsCount * 0.5; // Sinérgicos recebem 50% de volume
         });
       });
 
-      const wTime = Number(w.timestamp || w.t) || Date.now();
-
-      for (const id in volume) {
-        const muscle = musclesById[id];
+      for (const id of Object.keys(volume)) {
+        const muscle = Object.prototype.hasOwnProperty.call(musclesById, id) ? musclesById[id] : null;
         if (!muscle) continue;
 
-        const baseHours = customRecoveryHours[id] || muscle.h || muscle.recoveryHours || 48;
+        const rawCustom = Object.prototype.hasOwnProperty.call(customRecoveryHours, id) ? Number(customRecoveryHours[id]) : NaN;
+        const baseHours = Number.isFinite(rawCustom) && rawCustom >= 1
+          ? rawCustom
+          : (muscle.h || muscle.recoveryHours || 48);
         // Fator de escala volumétrica: entre 0.6x (baixo volume) e 1.4x (alto volume)
         const scaleFactor = Math.max(0.6, Math.min(1.4, 0.45 + 0.18 * volume[id]));
         const recoveryEnd = wTime + baseHours * 3600 * 1000 * scaleFactor;
 
-        if (!fatigue[id] || recoveryEnd > fatigue[id].end) {
+        if (!fatigue[id]) {
           fatigue[id] = {
             timestamp: wTime,
             end: recoveryEnd,
             volume: volume[id]
           };
+        } else {
+          const isNewerWorkout = wTime >= fatigue[id].timestamp;
+          if (recoveryEnd > fatigue[id].end) {
+            fatigue[id].end = recoveryEnd;
+          }
+          if (isNewerWorkout) {
+            fatigue[id].timestamp = wTime;
+            fatigue[id].volume = volume[id];
+          }
         }
       }
     }
@@ -175,14 +219,15 @@ export class MuscleRecoveryModel {
 
     // Verificar se override expirou ou foi superado por novo treino
     if (override) {
-      if ((fatigue && fatigue.timestamp > override.t) || (override.ate && now > override.ate)) {
+      const overrideAt = Number(override.t) || 0;
+      if ((fatigue && fatigue.timestamp > overrideAt) || (override.ate && now > override.ate)) {
         // Expirou
       } else {
         const remainingHours = override.ate ? Math.max(1, Math.ceil((override.ate - now) / 3600000)) : null;
         return {
           key: override.k,
           label: `${this.STATUS_LABELS[override.k] || override.k} (ajustado${remainingHours ? ', ' + remainingHours + ' h' : ''})`,
-          percent: override.k === 'ok' ? 1.0 : override.k === 'warn' ? 0.75 : 0.25,
+          percent: override.k === 'ok' ? 1.0 : override.k === 'warn' ? 0.75 : override.k === 'new' ? 0 : 0.25,
           remainingHours,
           isManual: true,
           volume: fatigue && fatigue.volume
@@ -200,7 +245,7 @@ export class MuscleRecoveryModel {
     }
 
     const totalDuration = fatigue.end - fatigue.timestamp;
-    const progress = totalDuration > 0 ? 1 - left / totalDuration : 1;
+    const progress = totalDuration > 0 ? Math.max(0, Math.min(1, 1 - left / totalDuration)) : 1;
     const remainingHours = Math.ceil(left / 3600000);
 
     const isBad = progress < 0.5;

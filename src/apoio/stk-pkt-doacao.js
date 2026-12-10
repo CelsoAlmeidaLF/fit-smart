@@ -19,6 +19,14 @@
 (function () {
   'use strict';
 
+  /* Ícones Lucide (ISC, lucide-static 1.86.0) inline: o pacote não depende de nada externo. */
+  const LUCIDE = {
+    star: '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',
+    coffee: '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>',
+    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+  };
+  const ico = (nome, tam, extra) => '<svg class="dz-ico" width="' + tam + '" height="' + tam + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"' + (extra || '') + '>' + LUCIDE[nome] + '</svg>';
+
   // ───────────── CONFIGURAÇÃO ─────────────
   const CONFIG = {
     pix: {
@@ -173,7 +181,7 @@
     <div class="dz-avg" data-avg><span>carregando média…</span></div>
     <span class="dz-label" style="text-align:center">Sua nota para este app</span>
     <div class="dz-stars" role="radiogroup" aria-label="Nota de 1 a 5">
-      ${[1, 2, 3, 4, 5].map((n) => `<button class="dz-star" role="radio" aria-checked="false" aria-label="${n} de 5" data-n="${n}"><svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" stroke="none"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>`).join('')}
+      ${[1, 2, 3, 4, 5].map((n) => `<button class="dz-star" role="radio" aria-checked="false" aria-label="${n} de 5" data-n="${n}">${ico('star', 28)}</button>`).join('')}
     </div>
     <div class="dz-star-label" data-star-label></div>
     <button class="dz-btn" data-enviar="avaliar" disabled>Enviar avaliação</button>
@@ -351,7 +359,7 @@
             ${temFeedback ? `<button role="tab" data-tab="avaliar" aria-selected="false">Avaliar</button>
             <button role="tab" data-tab="sugerir" aria-selected="false">Sugerir</button>` : ''}
           </div>
-          <button class="dz-close" aria-label="Fechar">×</button>
+          <button class="dz-close" aria-label="Fechar">${ico('x', 22)}</button>
         </div>
         <section data-painel="apoiar">${htmlApoiar()}</section>
         ${temFeedback ? `<section data-painel="avaliar" class="dz-hidden">${htmlAvaliar()}</section>
@@ -419,7 +427,7 @@
     const b = document.createElement('button');
     b.className = 'dz-root dz-fab';
     b.type = 'button';
-    b.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg><span>Apoiar</span>';
+    b.innerHTML = ico('coffee', 20, ' style="vertical-align:-5px;margin-right:6px"') + '<span>Apoiar</span>';
     b.addEventListener('click', () => abrir());
     document.body.appendChild(b);
   }

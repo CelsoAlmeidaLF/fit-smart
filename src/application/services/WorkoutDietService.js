@@ -1,3 +1,4 @@
+import { WeightModel } from '../../domain/models/WeightModel.js';
 import { FormatUtils } from '../../domain/utils/FormatUtils.js';
 import { BmrTdeeCalculatorModel } from '../../domain/models/BmrTdeeCalculatorModel.js';
 import { HydrationModel } from '../../domain/models/HydrationModel.js';
@@ -85,10 +86,12 @@ export class WorkoutDietService {
 
   addMeal(mealName, kcal, mealCategory, dateIso = FormatUtils.getTodayIso()) {
     const state = this.getState();
+    const cleanName = String(mealName).trim();
     const entry = {
       id: FormatUtils.generateUid(),
-      n: String(mealName).trim(),
-      kcal: Math.round(Number(kcal) || 0),
+      nome: cleanName,
+      n: cleanName,
+      kcal: Math.max(0, Math.round(Number(kcal) || 0)),
       ref: mealCategory,
       d: dateIso
     };
@@ -120,7 +123,7 @@ export class WorkoutDietService {
       kg: Number(weightKg),
       d: dateIso
     };
-    state.pesos.push(entry);
+    state.pesos = WeightModel.upsert(state.pesos || [], entry);
     this.saveState(state);
     return entry;
   }
