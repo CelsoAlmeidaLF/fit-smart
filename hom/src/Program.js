@@ -134,3 +134,35 @@ if (typeof window !== 'undefined') {
     boot();
   }
 }
+
+
+/* StkSystemBars: sincroniza topo (status bar) e rodape (nav bar) do celular com --bg do app */
+(function(){
+  function toHex(c){
+    if(!c)return null;
+    if(c[0]==="#")return c;
+    var m=c.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/i);
+    if(!m)return null;
+    return "#"+[m[1],m[2],m[3]].map(function(x){return ("0"+(+x).toString(16)).slice(-2)}).join("");
+  }
+  function syncBars(){
+    try{
+      var cs=getComputedStyle(document.documentElement);
+      var raw=(cs.getPropertyValue("--bg")||"").trim()||getComputedStyle(document.body).backgroundColor;
+      var hex=toHex(raw);
+      if(!hex)return;
+      var metas=document.querySelectorAll("meta[name=theme-color]");
+      if(!metas.length){
+        var m=document.createElement("meta");m.name="theme-color";document.head.appendChild(m);metas=[m];
+      }
+      metas.forEach(function(m,i){if(i>0)m.remove();else{m.removeAttribute("media");m.setAttribute("content",hex);}});
+      document.documentElement.style.backgroundColor=hex;
+    }catch(e){}
+  }
+  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",syncBars);else syncBars();
+  window.addEventListener("arenapro:themechange",syncBars);
+  window.addEventListener("storage",syncBars);
+  try{
+    new MutationObserver(syncBars).observe(document.documentElement,{attributes:true,attributeFilter:["data-mode","data-theme","data-club","class","style"]});
+  }catch(e){}
+})();
